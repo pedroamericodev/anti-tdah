@@ -103,6 +103,17 @@ fn open_github(app: AppHandle) -> Result<(), String> {
     app.opener().open_url(GITHUB, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Abre um link de tarefa no navegador padrão. Só http(s), para um texto não virar
+/// atalho para abrir arquivo ou programa local.
+#[tauri::command]
+fn open_link(app: AppHandle, url: String) -> Result<(), String> {
+    let lower = url.to_ascii_lowercase();
+    if !(lower.starts_with("https://") || lower.starts_with("http://")) {
+        return Err("só links http(s)".into());
+    }
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn notify(app: AppHandle, title: String, body: String) -> Result<(), String> {
     app.notification().builder().title(title).body(body).show().map_err(|e| e.to_string())
@@ -240,6 +251,7 @@ fn main() {
             load_backup,
             open_data_dir,
             open_github,
+            open_link,
             notify,
             check_update,
             install_update,
