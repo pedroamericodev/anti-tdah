@@ -1,19 +1,59 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{fs, path::PathBuf};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use std::{fs, path::PathBuf, time::UNIX_EPOCH};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Manager, WebviewWindow, WindowEvent,
+};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::UpdaterExt;
+use tauri_plugin_window_state::StateFlags;
 
 const GITHUB: &str = "https://github.com/pedroamericodev";
+const SHORTCUT: &str = "Ctrl+Alt+T";
+const FILE: &str = "tarefas.json";
 
-fn data_file(app: &AppHandle) -> Result<PathBuf, String> {
+/// Pasta dos dados: a do executável (instalação por usuário em %LOCALAPPDATA%\Tarefas).
+/// Se ela não aceitar escrita, cai para %APPDATA%\com.pedro.notas.
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)) {
+        let probe = dir.join(".tarefas-write-test");
+        if fs::write(&probe, b"").is_ok() {
+            let _ = fs::remove_file(probe);
+            return Ok(dir);
+        }
+    }
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir.join("tarefas.json"))
+    Ok(dir)
 }
 
-/// Lê o arquivo de tarefas. `None` quando ainda não existe (primeira abertura).
+fn data_file(app: &AppHandle) -> Result<PathBuf, String> {
+    let path = data_dir(app)?.join(FILE);
+    // Migra o arquivo da versão anterior (%APPDATA%\com.pedro.notas) na primeira abertura.
+    if !path.exists() {
+        if let Ok(old) = app.path().app_data_dir().map(|d| d.join(FILE)) {
+            if old.exists() && old != path {
+                let _ = fs::copy(&old, &path);
+            }
+        }
+    }
+    Ok(path)
+}
+
+fn mtime(path: &PathBuf) -> u64 {
+    fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
 #[tauri::command]
 fn load_tasks(app: AppHandle) -> Result<Option<String>, String> {
     let path = data_file(&app)?;
@@ -23,26 +63,39 @@ fn load_tasks(app: AppHandle) -> Result<Option<String>, String> {
     fs::read_to_string(path).map(Some).map_err(|e| e.to_string())
 }
 
-/// Grava num temporário e troca pelo definitivo, para não corromper se o PC desligar no meio.
+/// Grava num temporário e troca pelo definitivo; guarda a versão anterior em .bak.
+/// Devolve o mtime novo, para a interface distinguir a própria gravação de uma edição externa.
 #[tauri::command]
-fn save_tasks(app: AppHandle, data: String) -> Result<(), String> {
-    serde_json::from_str::<serde_json::Value>(&data).map_err(|e| e.to_string())?;
+fn save_tasks(app: AppHandle, data: String) -> Result<u64, String> {
+    serde_json::from_str::<serde_json::Value>(&data).map_err(|e| format!("JSON inválido: {e}"))?;
     let path = data_file(&app)?;
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, data).map_err(|e| e.to_string())?;
     if path.exists() {
         let _ = fs::copy(&path, path.with_extension("json.bak"));
     }
-    fs::rename(&tmp, &path).map_err(|e| e.to_string())
+    fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(mtime(&path))
+}
+
+#[tauri::command]
+fn data_mtime(app: AppHandle) -> Result<u64, String> {
+    Ok(mtime(&data_file(&app)?))
+}
+
+#[tauri::command]
+fn load_backup(app: AppHandle) -> Result<Option<String>, String> {
+    let bak = data_file(&app)?.with_extension("json.bak");
+    if !bak.exists() {
+        return Ok(None);
+    }
+    fs::read_to_string(bak).map(Some).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 fn open_data_dir(app: AppHandle) -> Result<(), String> {
     let path = data_file(&app)?;
-    app.opener()
-        .reveal_item_in_dir(&path)
-        .or_else(|_| app.opener().open_path(path.parent().unwrap().to_string_lossy(), None::<&str>))
-        .map_err(|e| e.to_string())
+    app.opener().reveal_item_in_dir(&path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -51,8 +104,34 @@ fn open_github(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn notify(app: AppHandle, title: String, body: String) -> Result<(), String> {
+    app.notification().builder().title(title).body(body).show().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    Ok(updater.check().await.map_err(|e| e.to_string())?.map(|u| u.version))
+}
+
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    if let Some(update) = updater.check().await.map_err(|e| e.to_string())? {
+        update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+        app.restart();
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn set_pinned(window: WebviewWindow, pinned: bool) -> Result<(), String> {
     window.set_always_on_top(pinned).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn hide_window(window: WebviewWindow) -> Result<(), String> {
+    window.hide().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -67,22 +146,101 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn shortcut_label() -> &'static str {
+    SHORTCUT
+}
+
+#[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
 }
 
+fn show(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+fn toggle(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let visible = w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false);
+        if visible && w.is_focused().unwrap_or(false) {
+            let _ = w.hide();
+        } else {
+            show(app);
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::POSITION)
+                .build(),
+        )
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _, event| {
+                    if event.state == ShortcutState::Pressed {
+                        toggle(app);
+                    }
+                })
+                .build(),
+        )
+        .setup(|app| {
+            let _ = app.global_shortcut().register(SHORTCUT);
+
+            let open = MenuItem::with_id(app, "show", "Mostrar", true, None::<&str>)?;
+            let exit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &exit])?;
+            TrayIconBuilder::with_id("tray")
+                .icon(app.default_window_icon().unwrap().clone())
+                .tooltip("Tarefas")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, e| match e.id.as_ref() {
+                    "show" => show(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, e| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                        toggle(tray.app_handle());
+                    }
+                })
+                .build(app)?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Alt+F4 e o X nativo escondem na bandeja; sair é pelo menu ou pela bandeja.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             load_tasks,
             save_tasks,
+            data_mtime,
+            load_backup,
             open_data_dir,
             open_github,
+            notify,
+            check_update,
+            install_update,
             set_pinned,
+            hide_window,
             get_autostart,
             set_autostart,
+            shortcut_label,
             quit
         ])
         .run(tauri::generate_context!())

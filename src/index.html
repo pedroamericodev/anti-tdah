@@ -5,308 +5,577 @@
 <title>Tarefas</title>
 <link rel="icon" href="favicon.png">
 <style>
-:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#e7e6e2;--hov:#f1f0ec;--acc:#1c1c1a}
-:root[data-theme=dark]{--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7}}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono.woff2") format("woff2");font-weight:100 800;font-display:block}
+:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#e7e6e2;--hov:#f1f0ec;--acc:#1c1c1a;--err:#b42318;--hi:#c2410c;--md:#a16207;--lo:#1d4ed8}
+:root[data-theme=dark]{--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--hi:#fb923c;--md:#facc15;--lo:#60a5fa}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--hi:#fb923c;--md:#facc15;--lo:#60a5fa}}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
-body{display:flex;flex-direction:column}
-header{position:relative;display:flex;align-items:center;gap:2px;padding:8px 8px 4px 16px;user-select:none}
-.menu{position:absolute;top:44px;right:8px;z-index:9;width:220px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px;font-size:13px}
-.menu[hidden]{display:none}
-.menu label,.mi{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;border:0;background:none;color:var(--fg);font:inherit;text-align:start}
-.menu label:hover,.mi:hover{background:var(--hov)}
-.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-.seg{display:flex;gap:2px;padding:4px;margin:2px 4px;background:var(--hov);border-radius:8px}
-.seg button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:4px;border-radius:6px;cursor:pointer}
-.seg button.on{background:var(--bg);color:var(--fg)}
-#quit,.mi.danger{color:#c2410c}
-.credit{padding:6px 8px 4px;font-size:11px;color:var(--mut);text-decoration:none;border-radius:8px}
-.credit:hover{color:var(--fg);text-decoration:underline}
-.ctx{position:fixed;top:0;right:auto;width:200px;z-index:20}
-.mi{justify-content:space-between;outline:none}
-.mi:focus-visible{background:var(--hov)}
-.mi kbd{font:inherit;font-size:11px;color:var(--mut)}
-h1{flex:1;margin:0;font-size:15px;font-weight:600}
-.ic{width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace}
+body{display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit}
+header{position:relative;display:flex;align-items:center;gap:2px;padding:8px 8px 4px 14px;user-select:none}
+h1{flex:1;margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em}
+.ic{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center;flex:none}
 .ic:hover{background:var(--hov);color:var(--fg)}
 .ic.on{color:var(--fg)}
-.ic svg{width:16px;height:16px}
-.new{margin:4px 12px 8px;padding:8px 10px;width:calc(100% - 24px);border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;outline:none}
-.new:focus{border-color:var(--mut)}
-.new::placeholder{color:var(--mut)}
-main{flex:1;overflow:auto;padding:0 8px 8px}
-.row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;min-height:32px}
+.ic svg{width:15px;height:15px}
+.ic:focus-visible,.mi:focus-visible,.chip:focus-visible{outline:2px solid var(--mut);outline-offset:-2px}
+.bar{display:flex;gap:6px;align-items:center;margin:2px 12px 6px;border-bottom:1px solid var(--line)}
+.bar:focus-within{border-color:var(--mut)}
+.bar[hidden]{display:none}
+.bar input{flex:1;min-width:0;padding:7px 2px;border:0;background:none;color:var(--fg);outline:none}
+.bar input::placeholder{color:var(--mut)}
+.filters{display:flex;gap:4px;flex-wrap:wrap;padding:0 12px 6px}
+.filters[hidden]{display:none}
+.chip{border:1px solid var(--line);background:none;color:var(--mut);border-radius:999px;padding:1px 8px;font-size:11px;cursor:pointer}
+.chip.on{color:var(--bg);background:var(--fg);border-color:var(--fg)}
+main{flex:1;overflow:auto;padding:0 6px 8px}
+.row{position:relative;display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;min-height:30px}
 .row:hover{background:var(--hov)}
 .row .act{opacity:0}
 .row:hover .act,.row:focus-within .act{opacity:1}
-.sub{padding-left:34px}
-.ck{appearance:none;flex:none;width:16px;height:16px;margin:0;border:1.5px solid var(--mut);border-radius:5px;cursor:pointer;display:grid;place-items:center}
+.row.drop-before{box-shadow:inset 0 2px 0 var(--fg)}
+.row.drop-after{box-shadow:inset 0 -2px 0 var(--fg)}
+.row.dragging{opacity:.4}
+.sub{padding-left:40px}
+.tog{width:16px;height:16px;border:0;background:none;color:var(--mut);cursor:pointer;padding:0;display:grid;place-items:center;flex:none}
+.tog svg{width:12px;height:12px;transition:transform .12s}
+.tog.closed svg{transform:rotate(-90deg)}
+.tog.blank{visibility:hidden}
+.ck{appearance:none;flex:none;width:15px;height:15px;margin:0;border:1.5px solid var(--mut);border-radius:4px;cursor:pointer;display:grid;place-items:center}
 .ck:checked{background:var(--acc);border-color:var(--acc)}
-.ck:checked::after{content:"";width:8px;height:4px;border:2px solid var(--bg);border-top:0;border-right:0;transform:translate(0,-1px) rotate(-45deg)}
-.tx{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;padding:2px 0;outline:none;text-overflow:ellipsis}
+.ck:checked::after{content:"";width:7px;height:4px;border:2px solid var(--bg);border-top:0;border-right:0;transform:translate(0,-1px) rotate(-45deg)}
+.tx{flex:1;min-width:0;border:0;background:none;color:inherit;padding:2px 0;outline:none;text-overflow:ellipsis}
 .done .tx{color:var(--mut);text-decoration:line-through}
-.subin{flex:1;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;padding:2px 0;outline:none}
-.subin::placeholder{color:var(--mut)}
-.act{width:24px;height:24px}
-.act svg{width:14px;height:14px}
-.empty{color:var(--mut);text-align:center;padding:40px 16px;font-size:13px}
-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px 12px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
-footer label{display:flex;align-items:center;gap:6px;cursor:pointer}
-.clear{border:0;background:none;color:var(--mut);font:inherit;cursor:pointer;padding:4px;border-radius:6px}
-.clear:hover{color:var(--fg)}
+.prio{width:6px;height:6px;border-radius:50%;flex:none}
+.p1{background:var(--hi)}.p2{background:var(--md)}.p3{background:var(--lo)}
+.meta{display:flex;gap:4px;align-items:center;flex:none;font-size:10.5px;color:var(--mut)}
+.lbl{padding:0 6px;border-radius:999px;border:1px solid currentColor;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.due.late{color:var(--err)}
+.act{width:22px;height:22px}
+.act svg{width:13px;height:13px}
+.inline{display:flex;gap:6px;align-items:center;padding:3px 6px 3px 40px}
+.inline input{flex:1;min-width:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);padding:2px 0;outline:none;color-scheme:light dark}
+.inline input::placeholder{color:var(--mut)}
+.inline input:focus{border-color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:36px 16px;font-size:12px}
+.menu{position:absolute;top:40px;right:8px;z-index:9;width:236px;max-height:calc(100vh - 52px);overflow:auto;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:1px;font-size:12px}
+.menu[hidden]{display:none}
+.menu label,.mi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;border:0;background:none;color:var(--fg);text-align:start;justify-content:space-between;outline:none;width:100%}
+.menu label{justify-content:flex-start}
+.menu label:hover,.mi:hover,.mi:focus-visible{background:var(--hov)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.mi kbd{font:inherit;font-size:10.5px;color:var(--mut)}
+.mi.danger,#quit{color:var(--hi)}
+.seg{display:flex;gap:2px;padding:3px;margin:2px 4px;background:var(--hov);border-radius:8px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font-size:11px;padding:3px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--bg);color:var(--fg)}
+.foot{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 2px;font-size:10.5px;color:var(--mut)}
+.foot a{color:var(--mut);text-decoration:none}
+.foot a:hover{color:var(--fg);text-decoration:underline}
+.ctx{position:fixed;top:0;right:auto;width:200px;z-index:20}
+.toast{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast[hidden]{display:none}
+.toast span{flex:1}
+.toast button{border:0;background:none;color:var(--bg);font-weight:600;cursor:pointer;padding:2px 6px;border-radius:6px;text-decoration:underline}
+.toast.err{background:var(--err);color:#fff}
+.toast.err button{color:#fff}
 </style>
 </head>
 <body>
 <header data-tauri-drag-region>
   <h1 data-tauri-drag-region>Tarefas</h1>
+  <button class="ic" id="searchBtn" aria-label="Buscar (Ctrl+F)" title="Buscar (Ctrl+F)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+  </button>
   <button class="ic" id="pin" aria-label="Fixar por cima das janelas" title="Fixar por cima">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8V5h6v5.8l3 3.2v2H6v-2z"/><path d="M8 3h8"/></svg>
   </button>
   <button class="ic" id="gear" aria-label="Configurações" title="Configurações" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
   </button>
-  <button class="ic" id="close" aria-label="Minimizar" title="Minimizar">
+  <button class="ic" id="close" aria-label="Esconder na bandeja" title="Esconder na bandeja">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <div class="menu" id="menu" hidden>
     <label><input type="checkbox" class="ck" id="auto"> Iniciar com o Windows</label>
     <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
     <label><input type="checkbox" class="ck" id="hidedone"> Esconder concluídas</label>
+    <label><input type="checkbox" class="ck" id="sortprio"> Ordenar por prioridade</label>
     <div class="seg" role="group" aria-label="Tema">
       <button data-theme="system">Sistema</button><button data-theme="light">Claro</button><button data-theme="dark">Escuro</button>
     </div>
     <hr>
     <button class="mi" id="clear">Limpar concluídas</button>
     <button class="mi" id="folder">Abrir pasta das tarefas</button>
+    <button class="mi" id="restore">Restaurar backup</button>
+    <button class="mi" id="update">Procurar atualização</button>
     <button class="mi" id="quit">Sair do Tarefas</button>
     <hr>
-    <a class="credit" id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Desenvolvido por Pedro Américo</a>
+    <div class="foot"><a id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Pedro Américo</a><span><span id="ver">v0.2.0</span> · <span id="sc">Ctrl+Alt+T</span></span></div>
   </div>
 </header>
-<input class="new" id="new" placeholder="Nova tarefa e Enter" autofocus>
+<div class="bar" id="newBar"><input id="new" placeholder="Nova tarefa  #label !alta" autofocus aria-label="Nova tarefa"></div>
+<div class="bar" id="searchBar" hidden><input id="search" placeholder="Buscar" aria-label="Buscar"></div>
+<div class="filters" id="filters" hidden></div>
 <main id="list"></main>
 <div class="menu ctx" id="ctx" role="menu" hidden></div>
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn"></button></div>
 <script>
 const T = window.__TAURI__;
-const invoke = (c, a) => T ? T.core.invoke(c, a) : Promise.resolve(false);
-const KEY = 'notas.v1';
-let tasks = [];
-try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
-let openSub = null;
-// No app: tarefas.json em %APPDATA%\com.pedro.notas. No navegador: localStorage.
-let saveTimer;
-const save = () => {
-  if (!T) return localStorage.setItem(KEY, JSON.stringify(tasks));
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => invoke('save_tasks', { data: JSON.stringify(tasks, null, 2) }), 250);
-};
-async function loadFromFile() {
-  if (!T) return;
-  const raw = await invoke('load_tasks');
-  if (raw == null) { save(); return; } // primeira abertura: leva o que estava no WebView para o arquivo
-  try { tasks = JSON.parse(raw) || []; render(); } catch {}
-}
-const uid = () => Math.random().toString(36).slice(2, 10);
+const invoke = (c, a) => T ? T.core.invoke(c, a) : Promise.resolve(null);
 const $ = (s) => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const KEY = 'notas.v1';
+const pref = (k, d) => { try { return localStorage.getItem('notas.' + k) ?? d; } catch { return d; } };
+const setPref = (k, v) => { try { localStorage.setItem('notas.' + k, v); } catch {} };
+const PRIO = { 1: 'Alta', 2: 'Média', 3: 'Baixa' };
 const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 };
+
+// ---------- Estado e gravação ----------
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+let ui = { openSub: null, prompt: null, q: '', label: null, focusId: null };
+let saveTimer, lastMtime = 0, saveFailed = false;
+
+function flush() {
+  if (!T) { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch {} return Promise.resolve(); }
+  return invoke('save_tasks', { data: JSON.stringify(tasks, null, 2) })
+    .then((m) => { lastMtime = m; if (saveFailed) { saveFailed = false; hideToast(); } })
+    .catch((e) => { saveFailed = true; toast('Não consegui salvar: ' + e, 'Tentar de novo', flush, true); });
+}
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 250); };
+
+async function loadFromFile() {
+  if (!T) return;
+  const raw = await invoke('load_tasks').catch((e) => { toast('Não consegui ler as tarefas: ' + e, 'OK', hideToast, true); return undefined; });
+  if (raw === undefined) return;
+  if (raw == null) { await flush(); return; }
+  try { tasks = JSON.parse(raw) || []; } catch { toast('tarefas.json está inválido. Use Restaurar backup.', 'OK', hideToast, true); }
+  lastMtime = await invoke('data_mtime');
+  render();
+}
+// Item 11: recarrega quando o arquivo muda fora do app (OneDrive, edição manual).
+setInterval(async () => {
+  if (!T || document.activeElement?.matches('.tx,.inline input')) return;
+  const m = await invoke('data_mtime').catch(() => 0);
+  if (m && lastMtime && m !== lastMtime) { lastMtime = m; const raw = await invoke('load_tasks'); try { tasks = JSON.parse(raw) || []; render(); } catch {} }
+}, 3000);
+
+// ---------- Desfazer ----------
+const history = [];
+function mutate(fn, msg) {
+  history.push(JSON.stringify(tasks));
+  if (history.length > 50) history.shift();
+  fn(); save(); render();
+  if (msg) toast(msg, 'Desfazer', undo);
+}
+function undo() {
+  const prev = history.pop();
+  if (!prev) return;
+  tasks = JSON.parse(prev); save(); render(); hideToast();
+}
+
+// ---------- Toast ----------
+let toastTimer;
+function toast(msg, btn, fn, err) {
+  $('#toastMsg').textContent = msg;
+  $('#toastBtn').textContent = btn;
+  $('#toastBtn').onclick = () => { hideToast(); fn(); };
+  $('#toast').classList.toggle('err', !!err);
+  $('#toast').hidden = false;
+  clearTimeout(toastTimer);
+  if (!err) toastTimer = setTimeout(hideToast, 5000);
+}
+function hideToast() { $('#toast').hidden = true; }
+
+// ---------- Helpers ----------
+const findTask = (id) => tasks.find((t) => t.id === id);
+function locate(item) {
+  for (const t of tasks) {
+    if (t === item) return { arr: tasks, parent: null };
+    const i = (t.subs || []).indexOf(item);
+    if (i >= 0) return { arr: t.subs, parent: t };
+  }
+  return { arr: tasks, parent: null };
+}
+function labelColor(name) {
+  const hues = ['#2563eb', '#16a34a', '#c2410c', '#db2777', '#7c3aed', '#0891b2', '#a16207'];
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return hues[h % hues.length];
+}
+function fmtDue(due) {
+  const d = new Date(due), now = new Date();
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((day - today) / 864e5);
+  const hm = d.toTimeString().slice(0, 5);
+  if (diff === 0) return 'hoje ' + hm;
+  if (diff === 1) return 'amanhã ' + hm;
+  if (diff === -1) return 'ontem ' + hm;
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + hm;
+}
+function parseNew(text) {
+  let label = null, prio = 0;
+  text = text.replace(/(^|\s)#([^\s#!]+)/g, (_, s, l) => { label = l; return s; });
+  text = text.replace(/(^|\s)!(alta|a|1|media|média|m|2|baixa|b|3)(?=\s|$)/i, (_, s, p) => {
+    p = p.toLowerCase(); prio = /^(alta|a|1)$/.test(p) ? 1 : /^(baixa|b|3)$/.test(p) ? 3 : 2; return s;
+  });
+  return { text: text.replace(/\s+/g, ' ').trim(), label, prio };
+}
+const allLabels = () => [...new Set(tasks.map((t) => t.label).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const matches = (s) => s.toLowerCase().includes(ui.q.toLowerCase());
+
+// ---------- Render ----------
+function render() {
+  const list = $('#list');
+  const active = document.activeElement;
+  if (active?._item && !ui.focusId) ui.focusId = active._item.id;
+  list.innerHTML = '';
+  renderFilters();
+
+  const hide = pref('hidedone', '0') === '1';
+  let view = tasks.filter((t) =>
+    (!ui.label || t.label === ui.label) &&
+    (!hide || !t.done) &&
+    (!ui.q || matches(t.text) || (t.subs || []).some((s) => matches(s.text))));
+  if (pref('sortprio', '0') === '1') view = [...view].sort((a, b) => (a.prio || 9) - (b.prio || 9));
+
+  if (!view.length) {
+    list.innerHTML = `<div class="empty">${tasks.length ? 'Nada com esse filtro.' : 'Nada por aqui. Escreva acima.'}</div>`;
+  }
+  for (const t of view) {
+    t.subs ||= [];
+    list.append(row(t, null));
+    if (ui.prompt?.id === t.id) list.append(promptRow(t));
+    const open = !t.collapsed || ui.q;
+    if (open) {
+      for (const s of t.subs) {
+        if (hide && s.done) continue;
+        if (ui.q && !matches(t.text) && !matches(s.text)) continue;
+        list.append(row(s, t));
+      }
+    }
+    if (ui.openSub === t.id) list.append(subInput(t));
+  }
+  if (ui.focusId) {
+    const el = [...list.querySelectorAll('.tx')].find((x) => x._item.id === ui.focusId);
+    if (el && !list.querySelector('.inline input')) el.focus();
+    ui.focusId = null;
+  }
+}
+
+function renderFilters() {
+  const labels = allLabels();
+  const box = $('#filters');
+  box.hidden = !labels.length;
+  if (ui.label && !labels.includes(ui.label)) ui.label = null;
+  box.innerHTML = '';
+  const chip = (text, val, color) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (ui.label === val ? ' on' : '');
+    b.textContent = text;
+    if (color && ui.label !== val) b.style.color = color;
+    b.onclick = () => { ui.label = ui.label === val ? null : val; render(); };
+    box.append(b);
+  };
+  chip('Todas', null);
+  labels.forEach((l) => chip('#' + l, l, labelColor(l)));
+}
 
 function row(item, parent) {
   const r = document.createElement('div');
   r.className = 'row' + (parent ? ' sub' : '') + (item.done ? ' done' : '');
   r.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openCtx(e, item, parent); };
+  setupDrag(r, item, parent);
+
+  if (!parent) {
+    const tog = document.createElement('button');
+    tog.className = 'tog' + (item.subs.length ? '' : ' blank') + (item.collapsed ? ' closed' : '');
+    tog.innerHTML = ICON.chev;
+    tog.setAttribute('aria-label', item.collapsed ? 'Expandir subtarefas' : 'Recolher subtarefas');
+    tog.tabIndex = item.subs.length ? 0 : -1;
+    tog.onclick = () => { item.collapsed = !item.collapsed; save(); render(); };
+    r.append(tog);
+  }
+
   const ck = document.createElement('input');
   ck.type = 'checkbox'; ck.className = 'ck'; ck.checked = item.done;
   ck.setAttribute('aria-label', 'Concluir');
-  ck.onchange = () => {
-    item.done = ck.checked;
-    if (!parent && item.subs) item.subs.forEach(s => s.done = ck.checked);
-    if (parent) parent.done = parent.subs.every(s => s.done);
-    save(); render();
-  };
+  ck.onchange = () => mutate(() => toggleDone(item, parent));
+  r.append(ck);
+
+  if (item.prio) {
+    const p = document.createElement('span');
+    p.className = 'prio p' + item.prio; p.title = 'Prioridade ' + PRIO[item.prio];
+    r.append(p);
+  }
+
   const tx = document.createElement('input');
   tx.className = 'tx'; tx.value = item.text; tx._item = item;
-  tx.onkeyup = (e) => { if (e.key === 'Delete' && !tx.value) remove(item, parent); }; tx.setAttribute('aria-label', 'Texto');
+  tx.setAttribute('aria-label', 'Texto da tarefa');
+  let before = item.text;
+  tx.onfocus = () => { before = item.text; };
   tx.oninput = () => { item.text = tx.value; save(); };
-  tx.onkeydown = (e) => { if (e.key === 'Enter') tx.blur(); };
-  tx.onblur = () => { if (!item.text.trim()) remove(item, parent); };
-  r.append(ck, tx);
+  tx.onblur = () => {
+    if (!item.text.trim()) { item.text = before; mutate(() => removeItem(item, parent), 'Excluída'); }
+    else if (item.text !== before) { history.push(JSON.stringify(tasks).replace(JSON.stringify(item.text), JSON.stringify(before))); }
+  };
+  tx.onkeydown = (e) => rowKeys(e, item, parent, tx);
+  r.append(tx);
+
+  const meta = document.createElement('span');
+  meta.className = 'meta';
+  if (!parent && item.label) {
+    const l = document.createElement('span');
+    l.className = 'lbl'; l.textContent = item.label; l.style.color = labelColor(item.label);
+    meta.append(l);
+  }
+  if (item.due) {
+    const d = document.createElement('span');
+    d.className = 'due' + (!item.done && new Date(item.due) < new Date() ? ' late' : '');
+    d.textContent = fmtDue(item.due);
+    meta.append(d);
+  }
+  if (!parent && item.subs.length) {
+    const c = document.createElement('span');
+    c.textContent = item.subs.filter((s) => s.done).length + '/' + item.subs.length;
+    meta.append(c);
+  }
+  if (meta.childNodes.length) r.append(meta);
+
   if (!parent) {
     const add = document.createElement('button');
     add.className = 'ic act'; add.innerHTML = ICON.plus; add.title = 'Subtarefa';
     add.setAttribute('aria-label', 'Adicionar subtarefa');
     add.onmousedown = (e) => e.preventDefault();
-    add.onclick = () => { openSub = item.id; render(); };
+    add.onclick = () => { ui.openSub = item.id; item.collapsed = false; render(); };
     r.append(add);
   }
   const del = document.createElement('button');
-  del.className = 'ic act'; del.innerHTML = ICON.x; del.title = 'Apagar';
-  del.setAttribute('aria-label', 'Apagar');
-  del.onclick = () => remove(item, parent);
+  del.className = 'ic act'; del.innerHTML = ICON.x; del.title = 'Excluir';
+  del.setAttribute('aria-label', 'Excluir');
+  del.onclick = () => mutate(() => removeItem(item, parent), 'Excluída');
   r.append(del);
   return r;
 }
 
-function remove(item, parent) {
-  if (parent) parent.subs = parent.subs.filter(s => s !== item);
-  else tasks = tasks.filter(t => t !== item);
-  save(); render();
+function subInput(t) {
+  const r = document.createElement('div');
+  r.className = 'inline';
+  const inp = document.createElement('input');
+  inp.placeholder = 'Subtarefa e Enter';
+  inp.setAttribute('aria-label', 'Nova subtarefa');
+  inp.onkeydown = (e) => {
+    if (e.key === 'Enter' && inp.value.trim()) {
+      const text = inp.value.trim();
+      mutate(() => { t.subs.push({ id: uid(), text, done: false }); t.done = false; });
+    } else if (e.key === 'Escape') { ui.openSub = null; render(); }
+  };
+  inp.onblur = () => { if (!inp.value.trim()) setTimeout(() => { if (ui.openSub === t.id && document.activeElement !== inp) { ui.openSub = null; render(); } }, 150); };
+  r.append(inp);
+  setTimeout(() => inp.focus());
+  return r;
 }
 
-function render() {
-  const list = $('#list');
-  list.innerHTML = '';
-  if (!tasks.length) { list.innerHTML = '<div class="empty">Nada por aqui. Escreva acima.</div>'; return; }
-  const hide = localStorage.getItem('notas.hidedone') === '1';
-  for (const t of tasks) {
-    t.subs ||= [];
-    if (hide && t.done) continue;
-    list.append(row(t));
-    for (const s of t.subs) if (!(hide && s.done)) list.append(row(s, t));
-    if (openSub === t.id) {
-      const r = document.createElement('div');
-      r.className = 'row sub';
-      const inp = document.createElement('input');
-      inp.className = 'subin'; inp.placeholder = 'Subtarefa e Enter';
-      inp.onkeydown = (e) => {
-        if (e.key === 'Enter' && inp.value.trim()) {
-          t.subs.push({ id: uid(), text: inp.value.trim(), done: false });
-          t.done = false; save(); render();
-        } else if (e.key === 'Escape') { openSub = null; render(); }
-      };
-      inp.onblur = () => { if (!inp.value.trim()) setTimeout(() => { if (openSub === t.id && document.activeElement !== inp) { openSub = null; render(); } }, 150); };
-      r.append(inp); list.append(r);
-      inp.focus();
-    }
+// Linha de edição para label e prazo.
+function promptRow(item) {
+  const r = document.createElement('div');
+  r.className = 'inline';
+  const inp = document.createElement('input');
+  const kind = ui.prompt.kind;
+  const close = () => { ui.prompt = null; render(); };
+  if (kind === 'label') {
+    inp.placeholder = 'Label (vazio remove)';
+    inp.value = item.label || '';
+    inp.setAttribute('list', 'labelList');
+    const dl = document.createElement('datalist'); dl.id = 'labelList';
+    allLabels().forEach((l) => { const o = document.createElement('option'); o.value = l; dl.append(o); });
+    r.append(dl);
+    inp.onkeydown = (e) => {
+      if (e.key === 'Enter') { const v = inp.value.trim().replace(/^#/, ''); mutate(() => { item.label = v || undefined; }); ui.prompt = null; render(); }
+      if (e.key === 'Escape') close();
+    };
+  } else {
+    inp.type = 'datetime-local';
+    inp.value = item.due || '';
+    inp.setAttribute('aria-label', 'Prazo');
+    const ok = () => { const v = inp.value; mutate(() => { item.due = v || undefined; item.notified = false; }); ui.prompt = null; render(); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') close(); };
+    inp.onchange = () => {};
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = 'OK'; b.onclick = ok;
+    r.append(inp, b);
+    setTimeout(() => inp.focus());
+    return r;
   }
+  inp.onblur = () => setTimeout(() => { if (ui.prompt && document.activeElement !== inp) close(); }, 150);
+  r.append(inp);
+  setTimeout(() => inp.focus());
+  return r;
 }
 
-$('#new').onkeydown = (e) => {
-  const v = e.target.value.trim();
-  if (e.key === 'Enter' && v) {
-    tasks.unshift({ id: uid(), text: v, done: false, subs: [] });
-    e.target.value = ''; save(); render();
-  }
-};
-$('#clear').onclick = () => {
-  tasks = tasks.filter(t => !t.done);
-  tasks.forEach(t => t.subs = t.subs.filter(s => !s.done));
-  save(); render();
-};
+// ---------- Ações ----------
+function toggleDone(item, parent) {
+  item.done = !item.done;
+  if (!parent) item.subs.forEach((s) => (s.done = item.done));
+  else parent.done = parent.subs.length > 0 && parent.subs.every((s) => s.done);
+}
+function removeItem(item, parent) {
+  if (parent) parent.subs = parent.subs.filter((s) => s !== item);
+  else tasks = tasks.filter((t) => t !== item);
+}
+function moveBy(item, parent, d) {
+  const arr = parent ? parent.subs : tasks;
+  const i = arr.indexOf(item), j = i + d;
+  if (j < 0 || j >= arr.length) return;
+  ui.focusId = item.id;
+  mutate(() => arr.splice(j, 0, arr.splice(i, 1)[0]));
+}
+function indent(item) {
+  const i = tasks.indexOf(item);
+  if (i <= 0 || item.subs.length) return;
+  ui.focusId = item.id;
+  mutate(() => { tasks.splice(i, 1); const p = tasks[i - 1]; p.subs.push({ id: item.id, text: item.text, done: item.done, due: item.due }); p.collapsed = false; });
+}
+function outdent(item, parent) {
+  ui.focusId = item.id;
+  mutate(() => {
+    parent.subs = parent.subs.filter((s) => s !== item);
+    tasks.splice(tasks.indexOf(parent) + 1, 0, { ...item, subs: [] });
+  });
+}
 
-let pinned = localStorage.getItem('notas.pin') === '1';
-const applyPin = () => {
-  $('#pin').classList.toggle('on', pinned);
-  $('#pin').title = pinned ? 'Desafixar' : 'Fixar por cima';
-  $('#pin').setAttribute('aria-pressed', pinned);
-  invoke('set_pinned', { pinned });
-};
-$('#pin').onclick = () => { pinned = !pinned; localStorage.setItem('notas.pin', pinned ? '1' : '0'); applyPin(); };
-applyPin();
+// Item 6: teclado
+function rowKeys(e, item, parent, tx) {
+  const txs = [...document.querySelectorAll('.tx')];
+  const i = txs.indexOf(tx);
+  if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); ui.focusId = item.id; mutate(() => toggleDone(item, parent)); }
+  else if (e.key === 'Enter') tx.blur();
+  else if (e.key === 'ArrowUp' && e.altKey) { e.preventDefault(); moveBy(item, parent, -1); }
+  else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); moveBy(item, parent, 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); (txs[i - 1] || $('#new')).focus(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); txs[i + 1]?.focus(); }
+  else if (e.key === 'Tab' && !e.shiftKey && !parent && tasks.indexOf(item) > 0 && !item.subs.length) { e.preventDefault(); indent(item); }
+  else if (e.key === 'Tab' && e.shiftKey && parent) { e.preventDefault(); outdent(item, parent); }
+  else if (e.key === 'Delete' && e.ctrlKey) { e.preventDefault(); mutate(() => removeItem(item, parent), 'Excluída'); }
+  else if (e.key === 'Escape') tx.blur();
+}
 
-invoke('get_autostart').then(v => $('#auto').checked = !!v);
-$('#auto').onchange = (e) => invoke('set_autostart', { enabled: e.target.checked });
+// ---------- Item 5: arrastar ----------
+let drag = null;
+function setupDrag(r, item, parent) {
+  const sorted = pref('sortprio', '0') === '1' || ui.q || ui.label;
+  if (sorted) return;
+  r.draggable = true;
+  r.addEventListener('dragstart', (e) => {
+    if (e.target.matches?.('input')) { e.preventDefault(); return; }
+    drag = { item, parent }; r.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', item.text);
+  });
+  r.addEventListener('dragend', () => { drag = null; r.classList.remove('dragging'); clearDrop(); });
+  r.addEventListener('dragover', (e) => {
+    if (!drag || drag.parent !== parent || drag.item === item) return;
+    e.preventDefault();
+    clearDrop();
+    const after = e.offsetY > r.offsetHeight / 2;
+    r.classList.add(after ? 'drop-after' : 'drop-before');
+  });
+  r.addEventListener('dragleave', () => r.classList.remove('drop-before', 'drop-after'));
+  r.addEventListener('drop', (e) => {
+    if (!drag || drag.parent !== parent) return;
+    e.preventDefault();
+    const after = r.classList.contains('drop-after');
+    const arr = parent ? parent.subs : tasks;
+    const moving = drag.item;
+    clearDrop();
+    mutate(() => {
+      arr.splice(arr.indexOf(moving), 1);
+      arr.splice(arr.indexOf(item) + (after ? 1 : 0), 0, moving);
+    });
+  });
+}
+const clearDrop = () => document.querySelectorAll('.drop-before,.drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after'));
 
-const pref = (k, d) => localStorage.getItem('notas.' + k) ?? d;
-const setPref = (k, v) => localStorage.setItem('notas.' + k, v);
-const win = () => T && T.window.getCurrentWindow();
-
-$('#close').onclick = () => {
-  if (pref('xquit', '0') === '1') invoke('quit'); else win()?.minimize();
-};
-$('#quit').onclick = () => invoke('quit');
-$('#folder').onclick = () => { toggleMenu(false); invoke('open_data_dir'); };
-$('#credit').onclick = (e) => { if (T) { e.preventDefault(); invoke('open_github'); } };
-
-$('#xquit').checked = pref('xquit', '0') === '1';
-$('#xquit').onchange = (e) => {
-  setPref('xquit', e.target.checked ? '1' : '0');
-  $('#close').title = e.target.checked ? 'Fechar' : 'Minimizar';
-  $('#close').setAttribute('aria-label', $('#close').title);
-};
-$('#xquit').onchange({ target: $('#xquit') });
-
-$('#hidedone').checked = pref('hidedone', '0') === '1';
-$('#hidedone').onchange = (e) => { setPref('hidedone', e.target.checked ? '1' : '0'); render(); };
-
-const applyTheme = (t) => {
-  if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
-};
-document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { setPref('theme', b.dataset.theme); applyTheme(b.dataset.theme); });
-applyTheme(pref('theme', 'system'));
-
-const menu = $('#menu');
-const toggleMenu = (open) => { menu.hidden = !open; $('#gear').setAttribute('aria-expanded', open); };
-$('#gear').onclick = (e) => { e.stopPropagation(); toggleMenu(menu.hidden); };
-document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) toggleMenu(false); });
-menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleMenu(false); $('#gear').focus(); } });
-
-// Menu do clique direito
+// ---------- Menu de contexto ----------
 const ctx = $('#ctx');
 const closeCtx = () => { ctx.hidden = true; ctx.innerHTML = ''; };
-function showCtx(e, items) {
+function showCtx(e, items, pos) {
   ctx.innerHTML = '';
   for (const it of items) {
     if (it === '-') { ctx.append(document.createElement('hr')); continue; }
     const b = document.createElement('button');
     b.className = 'mi' + (it.danger ? ' danger' : '');
-    b.innerHTML = `<span>${it.label}</span>${it.key ? `<kbd>${it.key}</kbd>` : ''}`;
+    b.setAttribute('role', 'menuitem');
+    b.innerHTML = `<span></span>${it.key ? `<kbd>${it.key}</kbd>` : ''}`;
+    b.firstChild.textContent = it.label;
     b.onmousedown = (ev) => ev.preventDefault();
-    b.onclick = () => { closeCtx(); it.run(); };
+    b.onclick = () => { if (it.sub) showCtx(e, it.sub, pos); else { closeCtx(); it.run(); } };
     ctx.append(b);
   }
   ctx.hidden = false;
-  const w = ctx.offsetWidth, h = ctx.offsetHeight;
-  ctx.style.left = Math.min(e.clientX, innerWidth - w - 6) + 'px';
-  ctx.style.top = Math.min(e.clientY, innerHeight - h - 6) + 'px';
+  const p = pos || { x: e.clientX, y: e.clientY };
+  ctx.style.left = Math.max(6, Math.min(p.x, innerWidth - ctx.offsetWidth - 6)) + 'px';
+  ctx.style.top = Math.max(6, Math.min(p.y, innerHeight - ctx.offsetHeight - 6)) + 'px';
+  ctx._pos = p;
   ctx.querySelector('button')?.focus();
-}
-function editItem(item) {
-  render();
-  const el = [...document.querySelectorAll('.tx')].find(x => x._item === item);
-  el?.focus(); el?.select();
 }
 function openCtx(e, item, parent) {
   const arr = parent ? parent.subs : tasks;
   const i = arr.indexOf(item);
+  const pos = { x: e.clientX, y: e.clientY };
   const items = [];
-  if (!parent) items.push({ label: 'Adicionar subtarefa', run: () => { openSub = item.id; render(); } });
+  if (!parent) items.push({ label: 'Adicionar subtarefa', run: () => { ui.openSub = item.id; item.collapsed = false; render(); } });
   items.push(
-    { label: 'Editar', run: () => editItem(item) },
-    { label: item.done ? 'Desmarcar' : 'Marcar como feita', run: () => {
-      item.done = !item.done;
-      if (!parent) item.subs.forEach(s => s.done = item.done);
-      else parent.done = parent.subs.every(s => s.done);
-      save(); render();
-    } },
-    { label: 'Duplicar', run: () => {
+    { label: 'Editar', run: () => { ui.focusId = item.id; render(); } },
+    { label: item.done ? 'Desmarcar' : 'Marcar como feita', key: 'Ctrl+Enter', run: () => mutate(() => toggleDone(item, parent)) },
+    { label: 'Duplicar', run: () => mutate(() => {
       const copy = JSON.parse(JSON.stringify(item));
-      copy.id = uid(); (copy.subs || []).forEach(s => s.id = uid());
-      arr.splice(i + 1, 0, copy); save(); render();
-    } },
-    { label: 'Copiar texto', run: () => navigator.clipboard?.writeText(
-      [item.text, ...(item.subs || []).map(s => '  - ' + s.text)].join('\n')) },
+      copy.id = uid(); (copy.subs || []).forEach((s) => (s.id = uid()));
+      arr.splice(i + 1, 0, copy);
+    }) },
+    { label: 'Copiar texto', run: () => navigator.clipboard?.writeText([item.text, ...(item.subs || []).map((s) => '  - ' + s.text)].join('\n')) },
     '-'
   );
-  if (i > 0) items.push({ label: 'Mover para cima', run: () => { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); save(); render(); } });
-  if (i < arr.length - 1) items.push({ label: 'Mover para baixo', run: () => { arr.splice(i + 1, 0, arr.splice(i, 1)[0]); save(); render(); } });
-  if (parent) items.push({ label: 'Virar tarefa', run: () => {
-    parent.subs.splice(i, 1); item.subs = [];
-    tasks.splice(tasks.indexOf(parent) + 1, 0, item); save(); render();
+  if (!parent) {
+    items.push(
+      { label: 'Prioridade ›', sub: [
+        ...[1, 2, 3].map((p) => ({ label: (item.prio === p ? '• ' : '') + PRIO[p], run: () => mutate(() => { item.prio = p; }) })),
+        { label: 'Sem prioridade', run: () => mutate(() => { delete item.prio; }) }
+      ] },
+      { label: item.label ? 'Label: ' + item.label : 'Label…', run: () => { ui.prompt = { id: item.id, kind: 'label' }; render(); } }
+    );
+  }
+  items.push({ label: item.due ? 'Prazo: ' + fmtDue(item.due) : 'Prazo e lembrete…', run: () => {
+    if (parent) { ui.prompt = { id: parent.id, kind: 'due', subId: item.id }; } else ui.prompt = { id: item.id, kind: 'due' };
+    render();
   } });
-  items.push('-', { label: 'Excluir', key: 'Del', danger: true, run: () => remove(item, parent) });
-  showCtx(e, items);
+  if (item.due) items.push({ label: 'Remover prazo', run: () => mutate(() => { delete item.due; delete item.notified; }) });
+  items.push('-');
+  if (i > 0) items.push({ label: 'Mover para cima', key: 'Alt+↑', run: () => moveBy(item, parent, -1) });
+  if (i < arr.length - 1) items.push({ label: 'Mover para baixo', key: 'Alt+↓', run: () => moveBy(item, parent, 1) });
+  if (parent) items.push({ label: 'Virar tarefa', key: 'Shift+Tab', run: () => outdent(item, parent) });
+  else if (tasks.indexOf(item) > 0 && !item.subs.length) items.push({ label: 'Virar subtarefa', key: 'Tab', run: () => indent(item) });
+  items.push('-', { label: 'Excluir', key: 'Ctrl+Del', danger: true, run: () => mutate(() => removeItem(item, parent), 'Excluída') });
+  showCtx(e, items, pos);
 }
-// Campos de texto: só o essencial
+// Prazo de subtarefa: a linha de edição aparece sob a tarefa, mas edita a subtarefa.
+const _promptRow = promptRow;
+promptRow = function (t) {
+  if (ui.prompt?.subId) { const s = t.subs.find((x) => x.id === ui.prompt.subId); if (s) return _promptRow(s); }
+  return _promptRow(t);
+};
+
 document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const el = e.target.closest('input:not([type=checkbox])');
   if (!el) return closeCtx();
-  const sel = () => el.value.slice(el.selectionStart, el.selectionEnd);
+  const sel = () => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
   const put = (t) => { el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input')); };
   const items = [];
   if (sel()) items.push(
@@ -325,9 +594,121 @@ ctx.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowUp') { e.preventDefault(); bs[(k - 1 + bs.length) % bs.length].focus(); }
 });
 
+// ---------- Nova tarefa e busca ----------
+$('#new').onkeydown = (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); document.querySelector('.tx')?.focus(); return; }
+  if (e.key !== 'Enter') return;
+  const p = parseNew(e.target.value);
+  if (!p.text) return;
+  const t = { id: uid(), text: p.text, done: false, subs: [] };
+  if (p.label || ui.label) t.label = p.label || ui.label;
+  if (p.prio) t.prio = p.prio;
+  e.target.value = '';
+  mutate(() => tasks.unshift(t));
+};
+function toggleSearch(open) {
+  $('#searchBar').hidden = !open;
+  if (open) $('#search').focus();
+  else { ui.q = ''; $('#search').value = ''; render(); $('#new').focus(); }
+}
+$('#searchBtn').onclick = () => toggleSearch($('#searchBar').hidden);
+$('#search').oninput = (e) => { ui.q = e.target.value.trim(); render(); };
+$('#search').onkeydown = (e) => { if (e.key === 'Escape') toggleSearch(false); };
+
+document.addEventListener('keydown', (e) => {
+  const inText = e.target.matches?.('input:not([type=checkbox])');
+  if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleSearch(true); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'z' && (!inText || e.target.id === 'new' && !e.target.value)) { e.preventDefault(); undo(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); $('#new').focus(); }
+});
+
+// ---------- Menu de configurações ----------
+const menu = $('#menu');
+const toggleMenu = (open) => { menu.hidden = !open; $('#gear').setAttribute('aria-expanded', open); };
+$('#gear').onclick = (e) => { e.stopPropagation(); toggleMenu(menu.hidden); };
+document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== $('#gear')) toggleMenu(false); });
+menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleMenu(false); $('#gear').focus(); } });
+
+$('#clear').onclick = () => mutate(() => {
+  tasks = tasks.filter((t) => !t.done);
+  tasks.forEach((t) => (t.subs = t.subs.filter((s) => !s.done)));
+}, 'Concluídas removidas');
+$('#folder').onclick = () => { toggleMenu(false); invoke('open_data_dir'); };
+$('#restore').onclick = async () => {
+  toggleMenu(false);
+  const raw = await invoke('load_backup');
+  if (!raw) return toast('Ainda não há backup.', 'OK', hideToast);
+  try { const data = JSON.parse(raw); mutate(() => { tasks = data; }, 'Backup restaurado'); }
+  catch { toast('O backup está inválido.', 'OK', hideToast, true); }
+};
+$('#quit').onclick = () => invoke('quit');
+$('#credit').onclick = (e) => { if (T) { e.preventDefault(); invoke('open_github'); } };
+$('#close').onclick = () => { if (pref('xquit', '0') === '1') invoke('quit'); else invoke('hide_window'); };
+
+const bindCheck = (id, key, after) => {
+  const el = $('#' + id);
+  el.checked = pref(key, '0') === '1';
+  el.onchange = () => { setPref(key, el.checked ? '1' : '0'); after && after(el.checked); };
+  after && after(el.checked);
+};
+bindCheck('xquit', 'xquit', (on) => { $('#close').title = on ? 'Fechar' : 'Esconder na bandeja'; $('#close').setAttribute('aria-label', $('#close').title); });
+bindCheck('hidedone', 'hidedone', () => render());
+bindCheck('sortprio', 'sortprio', () => render());
+
+let pinned = pref('pin', '0') === '1';
+const applyPin = () => {
+  $('#pin').classList.toggle('on', pinned);
+  $('#pin').title = pinned ? 'Desafixar' : 'Fixar por cima';
+  $('#pin').setAttribute('aria-pressed', pinned);
+  invoke('set_pinned', { pinned });
+};
+$('#pin').onclick = () => { pinned = !pinned; setPref('pin', pinned ? '1' : '0'); applyPin(); };
+applyPin();
+
+invoke('get_autostart').then((v) => ($('#auto').checked = !!v));
+$('#auto').onchange = (e) => invoke('set_autostart', { enabled: e.target.checked });
+
+const applyTheme = (t) => {
+  if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.theme === t));
+};
+document.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => { setPref('theme', b.dataset.theme); applyTheme(b.dataset.theme); }));
+applyTheme(pref('theme', 'system'));
+
+// ---------- Versão, atalho e atualização ----------
+if (T) {
+  T.app.getVersion().then((v) => ($('#ver').textContent = 'v' + v));
+  invoke('shortcut_label').then((s) => s && ($('#sc').textContent = s));
+}
+async function checkUpdate(manual) {
+  if (!T) return;
+  try {
+    const v = await invoke('check_update');
+    if (v) toast('Versão ' + v + ' disponível', 'Atualizar', () => { toast('Baixando atualização…', 'OK', hideToast); invoke('install_update').catch((e) => toast('Falha ao atualizar: ' + e, 'OK', hideToast, true)); });
+    else if (manual) toast('Você já está na versão mais nova.', 'OK', hideToast);
+  } catch (e) { if (manual) toast('Não consegui verificar: ' + e, 'OK', hideToast, true); }
+}
+$('#update').onclick = () => { toggleMenu(false); checkUpdate(true); };
+setTimeout(() => checkUpdate(false), 4000);
+
+// ---------- Item 19: lembretes ----------
+function checkReminders() {
+  const now = new Date();
+  let changed = false;
+  const fire = (it, parentText) => {
+    if (it.due && !it.done && !it.notified && new Date(it.due) <= now) {
+      it.notified = true; changed = true;
+      invoke('notify', { title: 'Tarefas', body: parentText ? parentText + ' › ' + it.text : it.text });
+    }
+  };
+  for (const t of tasks) { fire(t); (t.subs || []).forEach((s) => fire(s, t.text)); }
+  if (changed) { save(); render(); }
+}
+setInterval(checkReminders, 30000);
+
+addEventListener('beforeunload', () => { clearTimeout(saveTimer); flush(); });
 render();
-loadFromFile();
-addEventListener('beforeunload', () => { if (T) { clearTimeout(saveTimer); invoke('save_tasks', { data: JSON.stringify(tasks, null, 2) }); } });
+loadFromFile().then(checkReminders);
 </script>
 </body>
 </html>
