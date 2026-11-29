@@ -140,13 +140,34 @@ fn set_pinned(window: WebviewWindow, pinned: bool) -> Result<(), String> {
     window.set_always_on_top(pinned).map_err(|e| e.to_string())
 }
 
+/// Puxa a janela de volta para dentro da área útil do monitor (sem a barra de tarefas).
+/// A posição salva e a troca de tamanho podem deixar o topo ou o rodapé fora da tela.
+fn keep_on_screen(window: &WebviewWindow) {
+    let (Ok(Some(monitor)), Ok(pos), Ok(size)) =
+        (window.current_monitor(), window.outer_position(), window.outer_size())
+    else {
+        return;
+    };
+    let area = monitor.work_area();
+    let (ax, ay) = (area.position.x, area.position.y);
+    let (aw, ah) = (area.size.width as i32, area.size.height as i32);
+    let (w, h) = (size.width as i32, size.height as i32);
+    let x = pos.x.clamp(ax, (ax + aw - w).max(ax));
+    let y = pos.y.clamp(ay, (ay + ah - h).max(ay));
+    if (x, y) != (pos.x, pos.y) {
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+}
+
 /// Dois tamanhos fixos: normal 340x560 e grande 440x720 (pixels lógicos, respeitam a escala do Windows).
 #[tauri::command]
 fn set_window_size(window: WebviewWindow, large: bool) -> Result<(), String> {
     let (w, h) = if large { (440.0, 720.0) } else { (340.0, 560.0) };
     window
         .set_size(tauri::LogicalSize::new(w, h))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    keep_on_screen(&window);
+    Ok(())
 }
 
 #[tauri::command]
@@ -177,6 +198,7 @@ fn quit(app: AppHandle) {
 
 fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        keep_on_screen(&w);
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -217,6 +239,9 @@ fn main() {
         )
         .setup(|app| {
             let _ = app.global_shortcut().register(SHORTCUT);
+            if let Some(w) = app.get_webview_window("main") {
+                keep_on_screen(&w);
+            }
 
             let open = MenuItem::with_id(app, "show", "Mostrar", true, None::<&str>)?;
             let update = MenuItem::with_id(app, "update", "Verificar atualizações", true, None::<&str>)?;
