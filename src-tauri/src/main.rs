@@ -17,7 +17,7 @@ const GITHUB: &str = "https://github.com/pedroamericodev";
 const SHORTCUT: &str = "Ctrl+Alt+T";
 const FILE: &str = "tarefas.json";
 
-/// Pasta dos dados: a do executável (instalação por usuário em %LOCALAPPDATA%\Tarefas).
+/// Pasta dos dados: a do executável (instalação por usuário em %LOCALAPPDATA%\Anti TDAH).
 /// Se ela não aceitar escrita, cai para %APPDATA%\com.pedro.notas.
 fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)) {
@@ -34,15 +34,48 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 
 fn data_file(app: &AppHandle) -> Result<PathBuf, String> {
     let path = data_dir(app)?.join(FILE);
-    // Migra o arquivo da versão anterior (%APPDATA%\com.pedro.notas) na primeira abertura.
+    // Na primeira abertura, traz o arquivo de onde as versões anteriores gravavam:
+    // a instalação "Tarefas" (%LOCALAPPDATA%\Tarefas, irmã desta) e, antes dela, %APPDATA%\com.pedro.notas.
     if !path.exists() {
-        if let Ok(old) = app.path().app_data_dir().map(|d| d.join(FILE)) {
-            if old.exists() && old != path {
-                let _ = fs::copy(&old, &path);
+        let mut old = Vec::new();
+        if let Some(parent) = path.parent().and_then(|d| d.parent()) {
+            old.push(parent.join("Tarefas").join(FILE));
+        }
+        if let Ok(d) = app.path().app_data_dir() {
+            old.push(d.join(FILE));
+        }
+        if let Some(src) = old.into_iter().find(|o| o.exists() && *o != path) {
+            let _ = fs::copy(&src, &path);
+            let bak = src.with_extension("json.bak");
+            if bak.exists() {
+                let _ = fs::copy(&bak, path.with_extension("json.bak"));
             }
         }
     }
     Ok(path)
+}
+
+/// A instalação antiga se chamava "Tarefas" e registrou o início com o Windows com esse nome.
+/// Se esse registro existir, troca pelo do app atual para não abrir as duas versões.
+#[cfg(windows)]
+fn migrate_autostart(app: &AppHandle) {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
+    const NO_WINDOW: u32 = 0x0800_0000;
+    const RUN: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let had_old = Command::new("reg")
+        .args(["query", RUN, "/v", "Tarefas"])
+        .creation_flags(NO_WINDOW)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    if had_old {
+        let _ = Command::new("reg")
+            .args(["delete", RUN, "/v", "Tarefas", "/f"])
+            .creation_flags(NO_WINDOW)
+            .output();
+        let _ = app.autolaunch().enable();
+    }
 }
 
 fn mtime(path: &PathBuf) -> u64 {
@@ -239,6 +272,8 @@ fn main() {
         )
         .setup(|app| {
             let _ = app.global_shortcut().register(SHORTCUT);
+            #[cfg(windows)]
+            migrate_autostart(app.handle());
             if let Some(w) = app.get_webview_window("main") {
                 keep_on_screen(&w);
             }
