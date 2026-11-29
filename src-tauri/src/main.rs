@@ -250,7 +250,7 @@ fn main() {
             let menu = Menu::with_items(app, &[&open, &update, &sep, &exit])?;
             TrayIconBuilder::with_id("tray")
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("Tarefas")
+                .tooltip("Anti TDAH")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {

@@ -2,21 +2,39 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Tarefas</title>
+<title>Anti TDAH</title>
 <link rel="icon" href="favicon.png">
 <style>
 @font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono.woff2") format("woff2");font-weight:100 800;font-display:block}
-:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#e7e6e2;--hov:#f1f0ec;--acc:#1c1c1a;--err:#b42318;--cr:#dc2626;--hi:#ea580c;--md:#ca8a04;--lo:#2563eb;--doing:#16a34a}
-:root[data-theme=dark]{--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--cr:#ef4444;--hi:#fb923c;--md:#facc15;--lo:#60a5fa;--doing:#4ade80}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--cr:#ef4444;--hi:#fb923c;--md:#facc15;--lo:#60a5fa;--doing:#4ade80}}
+:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#62625d;--line:#e2e1dc;--hov:#f1f0ec;--card:#f4f3ef;--acc:#1c1c1a;--brand:#b8860b;--on-brand:#fff;--err:#b42318;--cr:#dc2626;--hi:#ea580c;--md:#ca8a04;--lo:#2563eb;--doing:#b8860b;--rule:transparent}
+:root[data-theme=dark]{--bg:#161618;--fg:#ededef;--mut:#9a9aa0;--line:#2f2f33;--hov:#202024;--card:#1f1f23;--acc:#ededef;--brand:#e8c468;--on-brand:#161618;--err:#f97066;--cr:#ef4444;--hi:#fb923c;--md:#facc15;--lo:#60a5fa;--doing:#e8c468}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161618;--fg:#ededef;--mut:#9a9aa0;--line:#2f2f33;--hov:#202024;--card:#1f1f23;--acc:#ededef;--brand:#e8c468;--on-brand:#161618;--err:#f97066;--cr:#ef4444;--hi:#fb923c;--md:#facc15;--lo:#60a5fa;--doing:#e8c468}}
+/* Modo post-it: papel colorido, tinta escura e pauta de caderno, por cima de qualquer tema. */
+:root[data-paper]{--fg:#2b2618;--mut:#5a4b18;--line:rgba(43,38,24,.28);--hov:rgba(0,0,0,.06);--card:rgba(255,255,255,.42);--acc:#2b2618;--brand:#2b2618;--on-brand:var(--bg);--doing:#b3261e;--lo:#1d4ed8;--rule:rgba(90,75,24,.2)}
+:root[data-paper=yellow]{--bg:#f7e27a}:root[data-paper=pink]{--bg:#f9c0cf}:root[data-paper=green]{--bg:#b8e3c4}:root[data-paper=blue]{--bg:#bcd9f5}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace}
 html{overflow:hidden}
 body{display:flex;flex-direction:column;overflow:hidden;height:100vh}
 main{min-height:0}
 button,input{font:inherit}
-header{position:relative;display:flex;align-items:center;gap:2px;padding:8px 8px 4px 14px;user-select:none}
-h1{flex:1;min-width:0;margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header{position:relative;display:flex;align-items:center;gap:2px;padding:12px 8px 6px 14px;user-select:none}
+.brand{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 b{color:var(--brand);font-weight:700}
+:root[data-paper] h1 b{color:#b3261e}
+.date{font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap}
+.date b{color:var(--fg);font-weight:600}
+.ic.add{background:var(--brand);color:var(--on-brand);margin-inline-end:2px}
+.ic.add:hover{background:var(--brand);color:var(--on-brand);filter:brightness(1.08)}
+.progress{display:flex;flex-direction:column;gap:6px;padding:4px 14px 10px}
+.progress[hidden]{display:none}
+.ptop{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:600;letter-spacing:.08em}
+.ptop b{letter-spacing:0}.ptop span span{color:var(--mut);font-weight:500;letter-spacing:0}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line)}
+.dots i.on{background:var(--brand);border-color:var(--brand)}
+.dots small{font-size:10px;color:var(--mut);line-height:10px}
 body,main,header,.settings{overflow-x:hidden}
 .seg button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gcount{flex:none}
@@ -30,11 +48,16 @@ body,main,header,.settings{overflow-x:hidden}
 .bar[hidden]{display:none}
 .bar input{flex:1;min-width:0;padding:7px 2px;border:0;background:none;color:var(--fg);outline:none}
 .bar input::placeholder{color:var(--mut)}
-.filters{display:flex;gap:4px;flex-wrap:wrap;padding:0 12px 6px}
+.filters{display:flex;gap:16px;overflow-x:auto;padding:0 14px;margin-bottom:6px;border-bottom:1px solid var(--line);scrollbar-width:none}
 .filters[hidden]{display:none}
+.tab{flex:none;display:flex;align-items:center;gap:6px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--mut);padding:7px 0;font-size:12px;cursor:pointer}
+.tab:hover{color:var(--fg)}
+.tab.on{color:var(--fg);font-weight:600;border-bottom-color:var(--brand)}
+.tab i{width:7px;height:7px;border-radius:2px}
+.tab small{font-size:11px;font-weight:400;color:var(--mut)}
+.tab:focus-visible{outline:2px solid var(--mut);outline-offset:-2px}
 .chip{border:1px solid var(--line);background:none;color:var(--mut);border-radius:999px;padding:1px 8px;font-size:11px;cursor:pointer}
-.chip.on{color:var(--bg);background:var(--fg);border-color:var(--fg)}
-main{flex:1;overflow:auto;padding:0 6px 8px}
+main{flex:1;overflow:auto;padding:0 8px 8px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,var(--rule) 29px,var(--rule) 30px);background-attachment:local}
 .row{position:relative;display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;min-height:30px}
 .row:hover{background:var(--hov)}
 .row .act{opacity:0}
@@ -89,18 +112,25 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 .foot{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 2px;font-size:10.5px;color:var(--mut)}
 .foot a{color:var(--mut);text-decoration:none}
 .foot a:hover{color:var(--fg);text-decoration:underline}
-.ghead{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;padding:4px 6px;border:0;background:none;color:var(--mut);cursor:pointer;border-radius:8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:start}
-.ghead:first-child{margin-top:0}
-.doing-head{color:var(--doing);cursor:default}
+.ghead{display:flex;align-items:center;gap:6px;width:100%;margin:10px 0 4px;padding:4px 6px 6px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--fg);cursor:pointer;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;text-align:start}
+.ghead:first-child{margin-top:2px}
+.doing-head{color:var(--doing);cursor:default;border-bottom:0;margin-bottom:2px}
 .doing-head:hover{background:none}
 .pulse{width:7px;height:7px;border-radius:50%;background:var(--doing);flex:none;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
-.row.doing{background:color-mix(in srgb,var(--doing) 10%,transparent);box-shadow:inset 2px 0 0 var(--doing)}
+.row.doing{background:var(--card);border:1px solid var(--line);min-height:40px;margin-bottom:4px}
+.row.doing .tx,.row.doing .tv{font-weight:600}
+:root[data-paper] .row.doing{border:1.5px solid var(--fg)}
+/* No post-it a prioridade vira faixa na borda (crítica e alta); a cor fica só para as labels. */
+:root[data-paper] .row .prio{display:none}
+:root[data-paper] .row.pr4{box-shadow:inset 4px 0 0 #c62828}
+:root[data-paper] .row.pr1{box-shadow:inset 4px 0 0 #ef7d22}
+:root[data-paper] .lbl{border:0;background:rgba(43,38,24,.1);color:var(--fg)!important;border-radius:3px}
 .row.doing .act.on{opacity:1;color:var(--doing)}
 .today{font-size:10.5px;font-weight:400;color:var(--mut);margin-inline-start:6px}
 .dayhead{padding:6px 8px 2px;font-size:10.5px;color:var(--mut)}
-.done-head{margin-top:14px;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.done-head{margin-top:16px}
 .ghead:hover{background:var(--hov)}
 .ghead:focus-visible{outline:2px solid var(--mut);outline-offset:-2px}
 .ghead svg{width:12px;height:12px;flex:none;transition:transform .12s}
@@ -117,9 +147,25 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 .sbody label:hover{background:var(--hov)}
 .sbody .msec{margin-top:10px}
 .sbody .foot{margin-top:12px}
-.credit{flex:none;text-align:center;padding:4px 0 6px;font-size:10.5px}
+.credit{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px 4px 14px;border-top:1px solid var(--line);font-size:10.5px;color:var(--mut)}
 .credit a{color:var(--mut);text-decoration:none}
 .credit a:hover{color:var(--fg);text-decoration:underline}
+.credit .ic{width:26px;height:26px}
+.credit .ic svg{width:14px;height:14px}
+.fright{display:flex;align-items:center;gap:4px}
+.lrow{display:flex;align-items:center;gap:8px;padding:4px 8px}
+.lrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sw{width:14px;height:14px;border-radius:4px;border:0;padding:0;cursor:pointer;flex:none}
+.pal{display:flex;gap:4px}
+.pal button{width:13px;height:13px;border-radius:3px;border:0;padding:0;cursor:pointer}
+.pal button.on{outline:1.5px solid var(--fg);outline-offset:1px}
+.lrow .ic{width:22px;height:22px}
+.seg.icons button{display:grid;place-items:center}
+.seg.icons svg{width:14px;height:14px}
+.papers{display:flex;align-items:center;gap:6px;padding:2px 8px 6px 32px}
+.papers button{width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.2);padding:0;cursor:pointer}
+.papers button.on{outline:2px solid var(--fg);outline-offset:1px}
+.papers[hidden]{display:none}
 .msec{padding:4px 8px 2px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .lbls{display:flex;flex-wrap:wrap;gap:4px;padding:2px 8px}
 .lbls:empty::before{content:"Nenhuma ainda.";font-size:11px;color:var(--mut)}
@@ -142,8 +188,11 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 </head>
 <body>
 <header data-tauri-drag-region>
-  <h1 data-tauri-drag-region>Tarefas <span class="today" id="today" data-tauri-drag-region></span></h1>
-  <button class="ic" id="addBtn" aria-label="Nova tarefa (Ctrl+N)" title="Nova tarefa (Ctrl+N)">
+  <div class="brand" data-tauri-drag-region>
+    <h1 data-tauri-drag-region>Anti <b data-tauri-drag-region>TDAH</b></h1>
+    <span class="date" id="date" data-tauri-drag-region></span>
+  </div>
+  <button class="ic add" id="addBtn" aria-label="Nova tarefa (Ctrl+N)" title="Nova tarefa (Ctrl+N)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   </button>
   <button class="ic" id="searchBtn" aria-label="Buscar (Ctrl+F)" title="Buscar (Ctrl+F)">
@@ -152,18 +201,14 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
   <button class="ic" id="pin" aria-label="Fixar por cima das janelas" title="Fixar por cima">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8V5h6v5.8l3 3.2v2H6v-2z"/><path d="M8 3h8"/></svg>
   </button>
-  <button class="ic" id="gear" aria-label="Configurações" title="Configurações" aria-expanded="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
-  </button>
   <button class="ic" id="close" aria-label="Esconder na bandeja" title="Esconder na bandeja">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
-  <div class="menu" id="menu" hidden>
-    <button class="mi" id="clear">Arquivar feitos</button>
-    <button class="mi" id="openSettings">Configurações</button>
-    <button class="mi" id="quit">Sair</button>
-  </div>
 </header>
+<div class="progress" id="progress" hidden>
+  <div class="ptop"><span>HOJE</span><span><b id="pDone">0</b> <span id="pTotal">de 0</span></span></div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+</div>
 <section class="settings" id="settings" hidden aria-label="Configurações">
   <div class="shead">
     <button class="ic" id="back" aria-label="Voltar" title="Voltar">
@@ -176,33 +221,45 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
     <label><input type="checkbox" class="ck" id="auto"> Iniciar com o Windows</label>
     <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
     <label><input type="checkbox" class="ck" id="sortprio"> Ordenar por prioridade</label>
+    <div class="msec">Aparência</div>
+    <label><input type="checkbox" class="ck" id="postit"> Modo post-it</label>
+    <div class="papers" id="papers" role="group" aria-label="Cor do papel">
+      <button data-paper="yellow" style="background:#f7e27a" aria-label="Amarelo"></button><button data-paper="pink" style="background:#f9c0cf" aria-label="Rosa"></button><button data-paper="green" style="background:#b8e3c4" aria-label="Verde"></button><button data-paper="blue" style="background:#bcd9f5" aria-label="Azul"></button>
+    </div>
     <div class="msec">Separar por</div>
     <div class="seg" id="groupSeg" role="group" aria-label="Separar por">
-      <button data-group="none">Nada</button><button data-group="label">Label</button><button data-group="prio">Prioridade</button>
+      <button data-group="label">Label</button><button data-group="prio">Prioridade</button><button data-group="none">Nada</button>
     </div>
     <div class="msec">Tamanho</div>
     <div class="seg" id="sizeSeg" role="group" aria-label="Tamanho da janela">
       <button data-size="normal">Normal</button><button data-size="large">Grande</button>
     </div>
     <div class="msec">Tema</div>
-    <div class="seg" id="themeSeg" role="group" aria-label="Tema">
-      <button data-theme="system">Sistema</button><button data-theme="light">Claro</button><button data-theme="dark">Escuro</button>
+    <div class="seg icons" id="themeSeg" role="group" aria-label="Tema">
+      <button data-theme="light" aria-label="Claro" title="Claro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button data-theme="dark" aria-label="Escuro" title="Escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button><button data-theme="system" aria-label="Sistema" title="Sistema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
     </div>
     <div class="msec">Labels</div>
-    <div class="lbls" id="lblBox"></div>
-    <div class="lblnew"><input id="lblNew" placeholder="Nova label e Enter" aria-label="Nova label" maxlength="24"></div>
+    <div id="lblBox"></div>
+    <div class="lblnew"><input id="lblNew" placeholder="+ nova label e Enter" aria-label="Nova label" maxlength="24"></div>
     <div class="msec">Dados</div>
+    <button class="mi" id="clear">Arquivar feitos</button>
     <button class="mi" id="folder">Abrir pasta das tarefas</button>
     <button class="mi" id="restore">Restaurar backup</button>
     <button class="mi" id="update">Procurar atualização</button>
-    <div class="foot"><span id="ver">v0.2</span><span>Mostrar/esconder: <span id="sc">Ctrl+Alt+T</span></span></div>
+    <div class="foot"><span><span id="ver">v0.2</span> · <span id="sc">Ctrl+Alt+T</span></span><button class="mi" id="quit" style="width:auto">Sair do app</button></div>
   </div>
 </section>
 <div class="bar" id="newBar" hidden><input id="new" placeholder="Nova tarefa  #label !alta" aria-label="Nova tarefa"></div>
 <div class="bar" id="searchBar" hidden><input id="search" placeholder="Buscar" aria-label="Buscar"></div>
 <div class="filters" id="filters" hidden></div>
 <main id="list"></main>
-<footer class="credit"><a id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Desenvolvido por Pedro Américo</a></footer>
+<footer class="credit"><a id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Desenvolvido por Pedro Américo</a>
+  <span class="fright"><span id="fver"></span>
+    <button class="ic" id="gear" aria-label="Configurações" title="Configurações">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </span>
+</footer>
 <div class="menu ctx" id="ctx" role="menu" hidden></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn"></button></div>
 <script>
@@ -226,14 +283,14 @@ const ICON = {
 };
 
 // ---------- Estado e gravação ----------
-let tasks = [], labels = [];
+let tasks = [], labels = [], colors = {};
 // Arquivo: { tasks, labels }. Versões antigas gravavam só o array de tarefas.
 function applyData(data) {
-  if (Array.isArray(data)) { tasks = data; labels = []; }
-  else { tasks = data?.tasks || []; labels = data?.labels || []; }
+  if (Array.isArray(data)) { tasks = data; labels = []; colors = {}; }
+  else { tasks = data?.tasks || []; labels = data?.labels || []; colors = data?.colors || {}; }
   for (const t of tasks) if (t.label && !labels.includes(t.label)) labels.push(t.label);
 }
-const serialize = (pretty) => JSON.stringify({ tasks, labels }, null, pretty ? 2 : 0);
+const serialize = (pretty) => JSON.stringify({ tasks, labels, colors }, null, pretty ? 2 : 0);
 try { applyData(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
 let ui = { openSub: null, prompt: null, q: '', label: null, focusId: null };
 let saveTimer, lastMtime = 0, saveFailed = false;
@@ -300,10 +357,12 @@ function locate(item) {
   }
   return { arr: tasks, parent: null };
 }
+// Cor da label: a escolhida nas configurações, ou uma fixa derivada do nome.
+const PALETTE = ['#ef5350', '#f0a33a', '#d4a72c', '#5fa35a', '#4f8ef7', '#a77bf3'];
 function labelColor(name) {
-  const hues = ['#2563eb', '#16a34a', '#c2410c', '#db2777', '#7c3aed', '#0891b2', '#a16207'];
+  if (colors[name]) return colors[name];
   let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return hues[h % hues.length];
+  return PALETTE[h % PALETTE.length];
 }
 function fmtDue(due) {
   const d = new Date(due), now = new Date();
@@ -427,7 +486,7 @@ function render() {
     }
   }
   const today = doneToday();
-  $('#today').textContent = today ? today + (today > 1 ? ' feitas hoje' : ' feita hoje') : '';
+  renderProgress(today, view.length + doingList.length);
   if (doneList.length) {
     const open = pref('doneOpen', '0') === '1';
     const h = document.createElement('button');
@@ -478,27 +537,54 @@ function renderTask(t, list, hide) {
   }
 }
 
+// Progresso do dia: uma bolinha por tarefa (feitas hoje cheias, pendentes vazias).
+function renderProgress(done, open) {
+  const total = done + open;
+  $('#progress').hidden = !total;
+  $('#pDone').textContent = done;
+  $('#pTotal').textContent = 'de ' + total;
+  const box = $('#dots');
+  box.innerHTML = '';
+  const max = 14;
+  for (let i = 0; i < Math.min(total, max); i++) {
+    const d = document.createElement('i');
+    if (i < done) d.className = 'on';
+    box.append(d);
+  }
+  if (total > max) { const m = document.createElement('small'); m.textContent = '+' + (total - max); box.append(m); }
+}
+function renderDate() {
+  const d = new Date();
+  const wd = d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace(/-feira$/, '');
+  const dm = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  $('#date').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = dm;
+  $('#date').append(wd.charAt(0).toUpperCase() + wd.slice(1) + ', ', b);
+}
 function renderFilters() {
   const labels = allLabels();
   const box = $('#filters');
   box.hidden = !labels.length;
   if (ui.label && !labels.includes(ui.label)) ui.label = null;
   box.innerHTML = '';
-  const chip = (text, val, color) => {
+  const open = tasks.filter((t) => !t.done && !t.archived);
+  const tab = (text, val, color) => {
     const b = document.createElement('button');
-    b.className = 'chip' + (ui.label === val ? ' on' : '');
-    b.textContent = text;
-    if (color && ui.label !== val) b.style.color = color;
+    b.className = 'tab' + (ui.label === val ? ' on' : '');
+    if (color) { const i = document.createElement('i'); i.style.background = color; b.append(i); }
+    const n = document.createElement('small');
+    n.textContent = open.filter((t) => val == null || t.label === val).length;
+    b.append(text, n);
     b.onclick = () => { ui.label = ui.label === val ? null : val; render(); };
     box.append(b);
   };
-  chip('Todas', null);
-  labels.forEach((l) => chip('#' + l, l, labelColor(l)));
+  tab('Todas', null);
+  labels.forEach((l) => tab(l, l, labelColor(l)));
 }
 
 function row(item, parent) {
   const r = document.createElement('div');
-  r.className = 'row' + (parent ? ' sub' : '') + (item.done ? ' done' : '') + (!parent && item.doing ? ' doing' : '');
+  r.className = 'row' + (parent ? ' sub' : '') + (item.done ? ' done' : '') + (!parent && item.doing ? ' doing' : '') + (!parent && item.prio ? ' pr' + item.prio : '');
   r.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openCtx(e, item, parent); };
   setupDrag(r, item, parent);
 
@@ -974,29 +1060,38 @@ document.addEventListener('keydown', (e) => {
   else if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); openNew(); }
 });
 
-// ---------- Menu de configurações ----------
-const menu = $('#menu');
-const toggleMenu = (open) => { menu.hidden = !open; $('#gear').setAttribute('aria-expanded', open); };
-$('#gear').onclick = (e) => { e.stopPropagation(); toggleMenu(menu.hidden); };
-document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== $('#gear')) toggleMenu(false); });
-menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleMenu(false); $('#gear').focus(); } });
+// ---------- Configurações ----------
+$('#gear').onclick = () => openSettings();
 
 // ---------- Labels nas configurações ----------
 function renderLabelSettings() {
   const box = $('#lblBox');
   box.innerHTML = '';
   for (const l of allLabels()) {
-    const c = document.createElement('span');
-    c.className = 'lchip'; c.style.color = labelColor(l);
+    const c = document.createElement('div');
+    c.className = 'lrow';
     const n = tasks.filter((t) => t.label === l).length;
-    c.append('#' + l);
+    const sw = document.createElement('button');
+    sw.className = 'sw'; sw.style.background = labelColor(l);
+    sw.setAttribute('aria-label', 'Cor da label ' + l); sw.title = 'Trocar cor';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = l;
+    const pal = document.createElement('span'); pal.className = 'pal'; pal.hidden = ui.palette !== l;
+    for (const col of PALETTE) {
+      const b = document.createElement('button');
+      b.style.background = col; b.className = labelColor(l) === col ? 'on' : '';
+      b.setAttribute('aria-label', 'Cor ' + col);
+      b.onclick = (e) => { e.stopPropagation(); ui.palette = null; colors[l] = col; save(); render(); renderLabelSettings(); };
+      pal.append(b);
+    }
+    sw.onclick = (e) => { e.stopPropagation(); ui.palette = ui.palette === l ? null : l; renderLabelSettings(); };
+    c.append(sw, nm, pal);
     const x = document.createElement('button');
-    x.innerHTML = ICON.x;
+    x.className = 'ic'; x.innerHTML = ICON.x;
     x.setAttribute('aria-label', 'Excluir label ' + l);
     x.title = n ? `Excluir (sai de ${n} tarefa${n > 1 ? 's' : ''})` : 'Excluir';
     x.onclick = (e) => {
       e.stopPropagation();
-      mutate(() => { labels = labels.filter((y) => y !== l); tasks.forEach((t) => { if (t.label === l) delete t.label; }); }, 'Label excluída');
+      mutate(() => { labels = labels.filter((y) => y !== l); delete colors[l]; tasks.forEach((t) => { if (t.label === l) delete t.label; }); }, 'Label excluída');
       renderLabelSettings();
     };
     c.append(x);
@@ -1004,14 +1099,13 @@ function renderLabelSettings() {
   }
 }
 function openSettings(focus) {
-  toggleMenu(false); closeCtx();
+  closeCtx();
   renderLabelSettings();
   $('#settings').hidden = false;
   setTimeout(() => (focus || $('#back')).focus());
 }
 function closeSettings() { $('#settings').hidden = true; $('#gear').focus(); }
 function openLabelSettings() { openSettings($('#lblNew')); }
-$('#openSettings').onclick = () => openSettings();
 $('#back').onclick = closeSettings;
 $('#settings').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettings(); });
 $('#lblNew').onkeydown = (e) => {
@@ -1029,9 +1123,8 @@ $('#clear').onclick = () => {
   if (!n) return toast('Nada para arquivar.', 'OK', hideToast);
   mutate(() => tasks.forEach((t) => { if (t.done) { t.archived = true; delete t.doing; } }), n + (n > 1 ? ' feitos arquivados' : ' feito arquivado'));
 };
-$('#folder').onclick = () => { toggleMenu(false); invoke('open_data_dir'); };
+$('#folder').onclick = () => invoke('open_data_dir');
 $('#restore').onclick = async () => {
-  toggleMenu(false);
   const raw = await invoke('load_backup');
   if (!raw) return toast('Ainda não há backup.', 'OK', hideToast);
   try { const data = JSON.parse(raw); mutate(() => applyData(data), 'Backup restaurado'); renderLabelSettings(); }
@@ -1049,6 +1142,15 @@ const bindCheck = (id, key, after) => {
 };
 bindCheck('xquit', 'xquit', (on) => { $('#close').title = on ? 'Fechar' : 'Esconder na bandeja'; $('#close').setAttribute('aria-label', $('#close').title); });
 bindCheck('sortprio', 'sortprio', () => render());
+// Modo post-it: papel colorido por cima do tema escolhido.
+const applyPaper = () => {
+  const on = pref('postit', '0') === '1', paper = pref('paper', 'yellow');
+  if (on) document.documentElement.dataset.paper = paper; else delete document.documentElement.dataset.paper;
+  $('#papers').hidden = !on;
+  document.querySelectorAll('#papers button').forEach((b) => b.classList.toggle('on', b.dataset.paper === paper));
+};
+bindCheck('postit', 'postit', applyPaper);
+document.querySelectorAll('#papers button').forEach((b) => (b.onclick = () => { setPref('paper', b.dataset.paper); applyPaper(); }));
 
 let pinned = pref('pin', '0') === '1';
 const applyPin = () => {
@@ -1071,6 +1173,8 @@ document.querySelectorAll('#themeSeg button').forEach((b) => (b.onclick = () => 
 const applyGroup = (g) => document.querySelectorAll('#groupSeg button').forEach((b) => b.classList.toggle('on', b.dataset.group === g));
 document.querySelectorAll('#groupSeg button').forEach((b) => (b.onclick = () => { setPref('group', b.dataset.group); applyGroup(b.dataset.group); render(); }));
 applyGroup(pref('group', 'none'));
+renderDate();
+setInterval(renderDate, 60000);
 const applySize = (s) => {
   document.querySelectorAll('#sizeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.size === s));
   invoke('set_window_size', { large: s === 'large' });
@@ -1081,7 +1185,7 @@ applyTheme(pref('theme', 'system'));
 
 // ---------- Versão, atalho e atualização ----------
 if (T) {
-  T.app.getVersion().then((v) => ($('#ver').textContent = 'Tarefas v' + v));
+  T.app.getVersion().then((v) => { $('#ver').textContent = 'Anti TDAH v' + v; $('#fver').textContent = 'v' + v; });
   invoke('shortcut_label').then((s) => s && ($('#sc').textContent = s));
 }
 async function checkUpdate(manual) {
@@ -1105,7 +1209,7 @@ function checkReminders() {
   const fire = (it, parentText) => {
     if (it.due && !it.done && !it.notified && new Date(it.due) <= now) {
       it.notified = true; changed = true;
-      invoke('notify', { title: 'Tarefas', body: parentText ? parentText + ' › ' + it.text : it.text });
+      invoke('notify', { title: 'Anti TDAH', body: parentText ? parentText + ' › ' + it.text : it.text });
     }
   };
   for (const t of tasks) { fire(t); (t.subs || []).forEach((s) => fire(s, t.text)); }
