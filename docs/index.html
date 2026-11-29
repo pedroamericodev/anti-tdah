@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anti TDAH</title>
+<meta name="description" content="Lista de tarefas leve para Windows: uma coisa por vez, com Pomodoro, notas e modo post-it.">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#161618;--fg:#ededef;--mut:#9a9aa0;--line:#2f2f33;--card:#1f1f23;--brand:#e8c468}
+@media (prefers-color-scheme:light){:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#62625d;--line:#e2e1dc;--card:#f4f3ef;--brand:#b8860b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 ui-monospace,"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+main{max-width:640px;margin:0 auto;padding:64px 16px 48px;display:flex;flex-direction:column;gap:32px}
+.top{display:flex;align-items:center;gap:16px}
+.top img{width:64px;height:64px}
+h1{margin:0;font-size:36px;letter-spacing:-.02em;line-height:1.1}
+h1 b{color:var(--brand)}
+.lead{margin:4px 0 0;color:var(--mut)}
+.dl{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;padding:14px 22px;border-radius:12px;background:var(--brand);color:#161618;font-weight:700;text-decoration:none;font-size:16px}
+.dl:hover{filter:brightness(1.06)}
+.dl:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.small{font-size:12.5px;color:var(--mut);margin-top:-20px}
+.small a{color:var(--mut)}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+li{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+li b{display:block}
+li span{color:var(--mut);font-size:13.5px}
+h2{margin:0 0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+footer{border-top:1px solid var(--line);padding-top:16px;font-size:12.5px;color:var(--mut);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <img src="icon.svg" alt="">
+    <div>
+      <h1>Anti <b>TDAH</b></h1>
+      <p class="lead">Lista de tarefas leve para Windows. Uma coisa por vez.</p>
+    </div>
+  </div>
+
+  <a class="dl" href="https://github.com/pedroamericodev/tarefas-only/releases/latest/download/AntiTDAH-setup.exe">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>
+    Baixar para Windows
+  </a>
+  <p class="small">Windows 10 e 11, cerca de 2 MB. Atualiza sozinho. <a href="https://github.com/pedroamericodev/tarefas-only/releases">Versões anteriores</a></p>
+
+  <section>
+    <h2>O que tem</h2>
+    <ul>
+      <li><b>Fazendo</b><span>Marque a tarefa em andamento e ela fica no topo, com Pomodoro embutido.</span></li>
+      <li><b>Tarefas e subtarefas</b><span>Com notas e mini tasks dentro de cada item.</span></li>
+      <li><b>Labels e prioridades</b><span>Cores por label, prioridade de crítica a baixa, separação por grupo.</span></li>
+      <li><b>Prazos e lembretes</b><span>Notificação do Windows no horário marcado.</span></li>
+      <li><b>Modo post-it</b><span>Papel amarelo, rosa, verde ou azul, com pauta de caderno.</span></li>
+      <li><b>Sempre à mão</b><span>Fica na bandeja, abre com Ctrl+Alt+T, pode ficar por cima das janelas.</span></li>
+      <li><b>Seus dados no seu PC</b><span>Um arquivo tarefas.json local, com backup automático. Sem conta, sem nuvem.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Desenvolvido por <a href="https://github.com/pedroamericodev">Pedro Américo</a></span>
+    <span>Todos os direitos reservados</span>
+  </footer>
+</main>
+</body>
+</html>
