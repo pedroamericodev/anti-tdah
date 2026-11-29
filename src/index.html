@@ -124,6 +124,9 @@ main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{di
 .pulse{width:7px;height:7px;border-radius:50%;background:var(--doing);flex:none;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.pomo{margin-inline-start:auto;display:flex;align-items:center;gap:2px;text-transform:none;letter-spacing:0}
+.pomo-t{font-size:12px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums;margin-inline-end:2px}
+.pomo .act{opacity:1}
 .row.doing{background:var(--card);border:1px solid var(--line);min-height:40px;margin-bottom:4px}
 .row.doing .tx,.row.doing .tv{font-weight:600}
 :root[data-paper] .row.doing{border:1.5px solid var(--fg)}
@@ -284,6 +287,7 @@ const ICON = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
+  skip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5.5v13a1 1 0 0 0 1.5.86L16 13.9V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v4.1L7.5 4.64A1 1 0 0 0 6 5.5z"/></svg>',
   chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 };
 
@@ -456,6 +460,7 @@ function render() {
     const h = document.createElement('div');
     h.className = 'ghead doing-head';
     h.innerHTML = '<span class="pulse" aria-hidden="true"></span><span class="gname">Fazendo</span>';
+    h.append(pomoBox());
     list.append(h);
     doingList.forEach((t) => renderTask(t, list, hide));
   }
@@ -1206,6 +1211,62 @@ if (T) T.event.listen('check-update', () => checkUpdate(true));
 setTimeout(() => checkUpdate(false), 4000);
 // Fica dias aberto na bandeja: procura de novo a cada 6 h.
 setInterval(() => checkUpdate(false), 6 * 60 * 60 * 1000);
+
+// ---------- Pomodoro ----------
+// 25 min de foco, 5 de pausa e 15 a cada 4 ciclos. Guarda o horário de término, então
+// continua certo com a janela escondida ou depois de reabrir o app.
+// var (não let/const): render() roda antes desta linha na carga e precisa enxergar o estado.
+var POMO = { focus: 25, short: 5, long: 15 };
+var pomo = (() => { try { return JSON.parse(localStorage.getItem('notas.pomo')); } catch { return null; } })();
+function savePomo() { setPref('pomo', JSON.stringify(pomo)); }
+function pomoLeft() { return !pomo ? 0 : pomo.paused ? pomo.left : Math.max(0, pomo.endsAt - Date.now()); }
+function fmtMs(ms) { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+function pomoText() { return pomo ? (pomo.phase === 'focus' ? '' : 'pausa ') + fmtMs(pomoLeft()) : '25:00'; }
+function pomoStart(phase, cycles) {
+  const min = phase === 'focus' ? POMO.focus : phase === 'long' ? POMO.long : POMO.short;
+  pomo = { phase, cycles: cycles || 0, endsAt: Date.now() + min * 60000, paused: false };
+  savePomo(); render();
+}
+function pomoToggle() {
+  if (!pomo) return pomoStart('focus', 0);
+  if (pomo.paused) { pomo.endsAt = Date.now() + pomo.left; pomo.paused = false; }
+  else { pomo.left = pomoLeft(); pomo.paused = true; }
+  savePomo(); render();
+}
+function pomoNext(notifyUser) {
+  const doing = tasks.find((t) => t.doing);
+  if (pomo.phase === 'focus') {
+    const c = pomo.cycles + 1;
+    if (notifyUser) invoke('notify', { title: 'Anti TDAH', body: 'Foco concluído' + (doing ? ': ' + doing.text : '') + '. Hora da pausa.' });
+    pomoStart(c % 4 === 0 ? 'long' : 'short', c);
+  } else {
+    if (notifyUser) invoke('notify', { title: 'Anti TDAH', body: 'Pausa acabou. Bora focar.' });
+    pomoStart('focus', pomo.cycles);
+  }
+}
+function pomoStop() { pomo = null; savePomo(); render(); }
+function pomoBox() {
+  const box = document.createElement('span');
+  box.className = 'pomo';
+  const t = document.createElement('span');
+  t.className = 'pomo-t';
+  t.textContent = pomoText();
+  const btn = (icon, label, fn) => {
+    const b = document.createElement('button');
+    b.className = 'ic act'; b.innerHTML = icon; b.title = label; b.setAttribute('aria-label', label);
+    b.onclick = (e) => { e.stopPropagation(); fn(); };
+    return b;
+  };
+  box.append(t, btn(!pomo || pomo.paused ? ICON.play : ICON.pause, !pomo ? 'Iniciar pomodoro' : pomo.paused ? 'Continuar' : 'Pausar', pomoToggle));
+  if (pomo) box.append(btn(ICON.skip, 'Pular etapa', () => pomoNext(false)), btn(ICON.x, 'Parar pomodoro', pomoStop));
+  return box;
+}
+setInterval(() => {
+  if (!pomo || pomo.paused) return;
+  if (pomoLeft() <= 0) return pomoNext(true);
+  const t = document.querySelector('.pomo-t');
+  if (t) t.textContent = pomoText();
+}, 1000);
 
 // ---------- Item 19: lembretes ----------
 function checkReminders() {
