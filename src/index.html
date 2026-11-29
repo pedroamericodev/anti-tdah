@@ -57,7 +57,12 @@ body,main,header,.settings{overflow-x:hidden}
 .tab small{font-size:11px;font-weight:400;color:var(--mut)}
 .tab:focus-visible{outline:2px solid var(--mut);outline-offset:-2px}
 .chip{border:1px solid var(--line);background:none;color:var(--mut);border-radius:999px;padding:1px 8px;font-size:11px;cursor:pointer}
-main{flex:1;overflow:auto;padding:0 8px 8px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,var(--rule) 29px,var(--rule) 30px);background-attachment:local}
+main{flex:1;overflow:auto;padding:0 8px 8px;scrollbar-width:none}
+main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{display:none}
+.sbody{scrollbar-width:none}
+/* Pauta do post-it: uma linha por item, na base de cada linha (não num fundo solto). */
+:root[data-paper] .row{border-radius:0;border-bottom:1px solid var(--rule)}
+:root[data-paper] .row:hover{background:var(--hov)}
 .row{position:relative;display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;min-height:30px}
 .row:hover{background:var(--hov)}
 .row .act{opacity:0}
