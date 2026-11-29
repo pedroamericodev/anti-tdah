@@ -120,6 +120,11 @@ main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{di
 .ghead{display:flex;align-items:center;gap:6px;width:100%;margin:10px 0 4px;padding:4px 6px 6px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--fg);cursor:pointer;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;text-align:start}
 .ghead:first-child{margin-top:2px}
 .doing-head,.doing-head:hover{color:var(--doing);cursor:default;border:1.5px solid var(--doing);border-bottom:0;border-radius:12px 12px 0 0;margin:4px 0 0;padding:8px 8px 4px;background:color-mix(in srgb,var(--doing) 14%,transparent)}
+.imp{padding:2px 8px 6px;display:flex;flex-direction:column;gap:4px}
+.imp[hidden]{display:none}
+.imp textarea{width:100%;height:120px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--fg);font:inherit;font-size:11.5px;padding:6px;resize:vertical;outline:none}
+.imp textarea:focus{border-color:var(--mut)}
+.impbar{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--mut)}
 .pset{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:2px 8px 6px}
 .pset label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 0;font-size:11.5px;color:var(--mut);cursor:default}
 .pset label:hover{background:none}
@@ -247,6 +252,7 @@ main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{di
     <label><input type="checkbox" class="ck" id="auto"> Iniciar com o Windows</label>
     <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
     <label><input type="checkbox" class="ck" id="sortprio"> Ordenar por prioridade</label>
+    <label><input type="checkbox" class="ck" id="hidedone"> Ocultar feitos</label>
     <div class="msec">Aparência</div>
     <label><input type="checkbox" class="ck" id="postit"> Modo post-it</label>
     <div class="papers" id="papers" role="group" aria-label="Cor do papel">
@@ -280,6 +286,11 @@ main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{di
     <div class="lblnew"><input id="lblNew" placeholder="+ nova label e Enter" aria-label="Nova label" maxlength="24"></div>
     <div class="msec">Dados</div>
     <button class="mi" id="clear">Arquivar feitos</button>
+    <button class="mi" id="importBtn">Importar (colar texto ou Markdown)</button>
+    <div class="imp" id="impBox" hidden>
+      <textarea id="impText" placeholder="Cole aqui. Uma tarefa por linha; linhas recuadas viram subtarefas; [x] entra como feita; # Título vira label." aria-label="Texto para importar"></textarea>
+      <div class="impbar"><span id="impInfo"></span><button class="mi" id="impGo" style="width:auto">Importar</button></div>
+    </div>
     <button class="mi" id="folder">Abrir pasta das tarefas</button>
     <button class="mi" id="restore">Restaurar backup</button>
     <button class="mi" id="update">Procurar atualização</button>
@@ -527,7 +538,7 @@ function render() {
   }
   const today = doneToday();
   renderProgress(today, view.length + doingList.length);
-  if (doneList.length) {
+  if (doneList.length && pref('hidedone', '0') !== '1') {
     const open = pref('doneOpen', '0') === '1';
     const h = document.createElement('button');
     h.className = 'ghead done-head' + (open ? '' : ' closed');
@@ -1066,56 +1077,55 @@ function openCtx(e, item, parent) {
   const arr = parent ? parent.subs : tasks;
   const i = arr.indexOf(item);
   const pos = { x: e.clientX, y: e.clientY };
+  const back = { label: '‹ Voltar', run: () => openCtx(e, item, parent) };
+  const sub = (label, list) => ({ label: label + ' ›', sub: [back, '-', ...list] });
   const items = [];
-  if (!parent) items.push(
-    { label: item.doing ? 'Parar de fazer' : 'Fazendo agora', key: 'Ctrl+D', run: () => mutate(() => setDoing(item)) },
-    { label: 'Adicionar subtarefa', run: () => { ui.openSub = item.id; item.collapsed = false; render(); } });
-  items.push(
-    { label: 'Editar', run: () => { ui.focusId = item.id; render(); } },
-    { label: item.note ? 'Abrir nota' : 'Adicionar nota…', run: () => { ui.note = item.id; ui.noteEdit = item.note ? null : item.id; if (!parent) item.collapsed = false; render(); } },
+  // Ações do dia a dia ficam no primeiro nível; o resto vai em grupos.
+  if (!parent && !item.done) items.push({ label: item.doing ? 'Parar de fazer' : 'Fazendo agora', key: 'Ctrl+D', run: () => mutate(() => setDoing(item)) });
+  items.push({ label: item.done ? 'Desmarcar' : 'Marcar como feita', key: 'Ctrl+Enter', run: () => mutate(() => toggleDone(item, parent)) });
+  if (!parent) items.push({ label: 'Adicionar subtarefa', run: () => { ui.openSub = item.id; item.collapsed = false; render(); } });
+  items.push({ label: item.note ? 'Abrir nota' : 'Adicionar nota…', run: () => { ui.note = item.id; ui.noteEdit = item.note ? null : item.id; if (!parent) item.collapsed = false; render(); } });
+  items.push('-');
+  const edit = [
+    { label: 'Editar texto', run: () => { ui.focusId = item.id; render(); } },
     hasLink(item.text)
       ? { label: 'Remover link', run: () => mutate(() => { item.text = item.text.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/gi, '$1'); }) }
-      : { label: 'Adicionar link…', run: () => {
-          ui.prompt = parent ? { id: parent.id, kind: 'link', subId: item.id } : { id: item.id, kind: 'link' };
-          render();
-        } },
-    { label: item.done ? 'Desmarcar' : 'Marcar como feita', key: 'Ctrl+Enter', run: () => mutate(() => toggleDone(item, parent)) },
+      : { label: 'Adicionar link…', run: () => { ui.prompt = parent ? { id: parent.id, kind: 'link', subId: item.id } : { id: item.id, kind: 'link' }; render(); } },
     { label: 'Duplicar', run: () => mutate(() => {
       const copy = JSON.parse(JSON.stringify(item));
       copy.id = uid(); (copy.subs || []).forEach((s) => (s.id = uid()));
       arr.splice(i + 1, 0, copy);
     }) },
-    { label: 'Copiar texto', run: () => navigator.clipboard?.writeText([item.text, ...(item.subs || []).map((s) => '  - ' + s.text)].join('\n')) },
-    '-'
-  );
-  if (!parent) {
-    items.push(
-      { label: 'Prioridade ›', sub: [
-        ...PRIOS.map((p) => ({ label: (item.prio === p ? '• ' : '') + PRIO[p], run: () => mutate(() => { item.prio = p; }) })),
-        { label: 'Sem prioridade', run: () => mutate(() => { delete item.prio; }) }
-      ] },
-      { label: item.label ? 'Label: ' + item.label + ' ›' : 'Label ›', sub: [
-        ...allLabels().map((l) => ({ label: (item.label === l ? '• ' : '') + '#' + l, run: () => mutate(() => { item.label = l; }) })),
-        ...(item.label ? [{ label: 'Sem label', run: () => mutate(() => { delete item.label; }) }] : []),
-        '-',
-        { label: 'Criar label…', run: () => { ui.prompt = { id: item.id, kind: 'label' }; render(); } }
-      ] }
-    );
-  }
-  items.push({ label: item.due ? 'Prazo: ' + fmtDue(item.due) : 'Prazo e lembrete…', run: () => {
-    if (parent) { ui.prompt = { id: parent.id, kind: 'due', subId: item.id }; } else ui.prompt = { id: item.id, kind: 'due' };
+    { label: 'Copiar texto', run: () => navigator.clipboard?.writeText([item.text, ...(item.subs || []).map((s) => '  - ' + s.text)].join('\n')) }
+  ];
+  items.push(sub('Editar', edit));
+  const org = [];
+  if (!parent) org.push(
+    sub(item.prio ? 'Prioridade: ' + PRIO[item.prio] : 'Prioridade', [
+      ...PRIOS.map((p) => ({ label: (item.prio === p ? '• ' : '') + PRIO[p], run: () => mutate(() => { item.prio = p; }) })),
+      { label: 'Sem prioridade', run: () => mutate(() => { delete item.prio; }) }
+    ]),
+    sub(item.label ? 'Label: ' + item.label : 'Label', [
+      ...allLabels().map((l) => ({ label: (item.label === l ? '• ' : '') + l, run: () => mutate(() => { item.label = l; }) })),
+      ...(item.label ? [{ label: 'Sem label', run: () => mutate(() => { delete item.label; }) }] : []),
+      '-',
+      { label: 'Criar label…', run: () => { ui.prompt = { id: item.id, kind: 'label' }; render(); } }
+    ]));
+  org.push({ label: item.due ? 'Prazo: ' + fmtDue(item.due) : 'Prazo e lembrete…', run: () => {
+    ui.prompt = parent ? { id: parent.id, kind: 'due', subId: item.id } : { id: item.id, kind: 'due' };
     render();
   } });
-  if (item.due) items.push({ label: 'Remover prazo', run: () => mutate(() => { delete item.due; delete item.notified; }) });
-  items.push('-');
-  if (i > 0) items.push({ label: 'Mover para cima', key: 'Alt+↑', run: () => moveBy(item, parent, -1) });
-  if (i < arr.length - 1) items.push({ label: 'Mover para baixo', key: 'Alt+↓', run: () => moveBy(item, parent, 1) });
-  if (parent) items.push({ label: 'Virar tarefa', key: 'Shift+Tab', run: () => outdent(item, parent) });
-  else if (tasks.indexOf(item) > 0 && !item.subs.length) items.push({ label: 'Virar subtarefa', key: 'Tab', run: () => indent(item) });
+  if (item.due) org.push({ label: 'Remover prazo', run: () => mutate(() => { delete item.due; delete item.notified; }) });
+  items.push(sub('Organizar', org));
+  const move = [];
+  if (i > 0) move.push({ label: 'Para cima', key: 'Alt+↑', run: () => moveBy(item, parent, -1) });
+  if (i < arr.length - 1) move.push({ label: 'Para baixo', key: 'Alt+↓', run: () => moveBy(item, parent, 1) });
+  if (parent) move.push({ label: 'Virar tarefa', key: 'Shift+Tab', run: () => outdent(item, parent) });
+  else if (tasks.indexOf(item) > 0 && !item.subs.length) move.push({ label: 'Virar subtarefa', key: 'Tab', run: () => indent(item) });
+  if (move.length) items.push(sub('Mover', move));
   items.push('-', { label: 'Excluir', key: 'Ctrl+Del', danger: true, run: () => mutate(() => removeItem(item, parent), 'Excluída') });
   showCtx(e, items, pos);
-}
-// Prazo de subtarefa: a linha de edição aparece sob a tarefa, mas edita a subtarefa.
+}// Prazo de subtarefa: a linha de edição aparece sob a tarefa, mas edita a subtarefa.
 const _promptRow = promptRow;
 promptRow = function (t) {
   if (ui.prompt?.subId) { const s = t.subs.find((x) => x.id === ui.prompt.subId); if (s) return _promptRow(s); }
@@ -1132,6 +1142,7 @@ document.addEventListener('contextmenu', (e) => {
       { label: 'Criar label…', run: () => openLabelSettings() },
       { label: 'Buscar', key: 'Ctrl+F', run: () => toggleSearch(true) },
       '-',
+      { label: pref('hidedone', '0') === '1' ? 'Mostrar feitos' : 'Ocultar feitos', run: () => { const el = $('#hidedone'); el.checked = !el.checked; el.onchange(); } },
       { label: pinned ? 'Desafixar' : 'Fixar por cima', run: () => $('#pin').click() },
       { label: 'Configurações', run: () => openSettings() }
     ]);
@@ -1253,6 +1264,42 @@ $('#clear').onclick = () => {
   mutate(() => tasks.forEach((t) => { if (t.done) { t.archived = true; delete t.doing; } }), n + (n > 1 ? ' feitos arquivados' : ' feito arquivado'));
 };
 $('#folder').onclick = () => invoke('open_data_dir');
+// Importar: texto ou Markdown colado (Notion, Obsidian, listas soltas). Só acrescenta, nunca apaga.
+function parseImport(text) {
+  const out = [];
+  let label = null, last = null, baseIndent = null;
+  for (const raw of text.replace(/\t/g, '  ').split(/\r?\n/)) {
+    if (!raw.trim()) continue;
+    const h = raw.match(/^\s*#{1,6}\s+(.+)$/);
+    if (h) { label = cleanLabel(h[1]) || null; last = null; baseIndent = null; continue; }
+    const indent = raw.match(/^ */)[0].length;
+    let line = raw.trim().replace(/^([-*+]|\d+[.)])\s+/, '');
+    let done = false;
+    const ck = line.match(/^\[( |x|X)\]\s*/);
+    if (ck) { done = ck[1].toLowerCase() === 'x'; line = line.slice(ck[0].length); }
+    line = line.trim();
+    if (!line) continue;
+    if (baseIndent === null) baseIndent = indent;
+    const item = { id: uid(), text: line, done };
+    if (done) item.doneAt = Date.now();
+    if (indent > baseIndent && last) last.subs.push(item);
+    else { item.subs = []; if (label) item.label = label; out.push(item); last = item; baseIndent = indent; }
+  }
+  return out;
+}
+$('#importBtn').onclick = () => { const b = $('#impBox'); b.hidden = !b.hidden; if (!b.hidden) $('#impText').focus(); };
+$('#impText').oninput = () => {
+  const items = parseImport($('#impText').value);
+  const subs = items.reduce((n, t) => n + t.subs.length, 0);
+  $('#impInfo').textContent = items.length ? items.length + ' tarefa' + (items.length > 1 ? 's' : '') + (subs ? ', ' + subs + ' subtarefa' + (subs > 1 ? 's' : '') : '') : '';
+};
+$('#impGo').onclick = () => {
+  const items = parseImport($('#impText').value);
+  if (!items.length) return toast('Nada para importar.', 'OK', hideToast);
+  mutate(() => { for (const t of items) { if (t.label) t.label = addLabel(t.label); tasks.push(t); } }, items.length + ' importada' + (items.length > 1 ? 's' : ''));
+  $('#impText').value = ''; $('#impInfo').textContent = ''; $('#impBox').hidden = true;
+  renderLabelSettings();
+};
 $('#restore').onclick = async () => {
   const raw = await invoke('load_backup');
   if (!raw) return toast('Ainda não há backup.', 'OK', hideToast);
@@ -1271,6 +1318,7 @@ const bindCheck = (id, key, after) => {
 };
 bindCheck('xquit', 'xquit', (on) => { $('#close').title = on ? 'Fechar' : 'Esconder na bandeja'; $('#close').setAttribute('aria-label', $('#close').title); });
 bindCheck('sortprio', 'sortprio', () => render());
+bindCheck('hidedone', 'hidedone', () => render());
 // Modo post-it: papel colorido por cima do tema escolhido.
 const applyPaper = () => {
   const on = pref('postit', '0') === '1', paper = pref('paper', 'yellow');
