@@ -124,6 +124,20 @@ main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{di
 .pulse{width:7px;height:7px;border-radius:50%;background:var(--doing);flex:none;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.nb{display:inline-flex;align-items:center;gap:3px;border:0;background:none;color:var(--mut);font:inherit;font-size:10.5px;padding:2px 3px;border-radius:5px;cursor:pointer}
+.nb svg{width:12px;height:12px}
+.nb:hover,.nb.on{color:var(--fg);background:var(--hov)}
+.note{margin:0 8px 6px 46px;padding:4px 0 4px 10px;border-inline-start:2px solid var(--line);font-size:11.5px;display:flex;flex-direction:column;gap:1px}
+.note.sub{margin-inline-start:70px}
+.note textarea{width:100%;min-height:54px;border:0;background:none;color:var(--fg);font:inherit;resize:none;outline:none;padding:2px 0;overflow:hidden}
+.note textarea::placeholder{color:var(--mut)}
+.mini{display:flex;align-items:center;gap:7px;padding:2px 0;cursor:pointer}
+.mini .ck{width:13px;height:13px}
+.mini.done span{color:var(--mut);text-decoration:line-through}
+.ntext{color:var(--mut);white-space:pre-wrap;word-break:break-word}
+.ntext a,.mini a{color:var(--lo)}
+.nedit{align-self:flex-start;border:0;background:none;color:var(--mut);font:inherit;font-size:10.5px;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.nedit:hover{color:var(--fg)}
 .pomo{margin-inline-start:auto;display:flex;align-items:center;gap:2px;text-transform:none;letter-spacing:0}
 .pomo-t{font-size:12px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums;margin-inline-end:2px}
 .pomo .act{opacity:1}
@@ -287,6 +301,7 @@ const ICON = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
+  note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>',
   skip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5.5v13a1 1 0 0 0 1.5.86L16 13.9V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v4.1L7.5 4.64A1 1 0 0 0 6 5.5z"/></svg>',
   chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 };
@@ -324,7 +339,7 @@ async function loadFromFile() {
 }
 // Item 11: recarrega quando o arquivo muda fora do app (OneDrive, edição manual).
 setInterval(async () => {
-  if (!T || document.activeElement?.matches('.tx,.inline input')) return;
+  if (!T || document.activeElement?.matches('.tx,.inline input,.note textarea')) return;
   const m = await invoke('data_mtime').catch(() => 0);
   if (m && lastMtime && m !== lastMtime) { lastMtime = m; const raw = await invoke('load_tasks'); try { applyData(JSON.parse(raw)); render(); renderLabelSettings(); } catch {} }
 }, 3000);
@@ -534,6 +549,7 @@ function renderTask(t, list, hide) {
   {
     t.subs ||= [];
     list.append(row(t, null));
+    if (ui.note === t.id) list.append(noteBlock(t, false));
     if (ui.prompt?.id === t.id) list.append(promptRow(t));
     const open = !t.collapsed || ui.q;
     if (open) {
@@ -541,6 +557,7 @@ function renderTask(t, list, hide) {
         if (hide && s.done) continue;
         if (ui.q && !matches(t.text) && !matches(s.text)) continue;
         list.append(row(s, t));
+        if (ui.note === s.id) list.append(noteBlock(s, true));
       }
     }
     if (ui.openSub === t.id) list.append(subInput(t));
@@ -662,6 +679,18 @@ function row(item, parent) {
     l.className = 'lbl'; l.textContent = item.label; l.style.color = labelColor(item.label);
     meta.append(l);
   }
+  if (item.note) {
+    const st = noteStats(item.note);
+    const nb = document.createElement('button');
+    nb.className = 'nb' + (ui.note === item.id ? ' on' : '');
+    nb.innerHTML = ICON.note;
+    if (st.total) nb.append(st.done + '/' + st.total);
+    nb.title = ui.note === item.id ? 'Fechar nota' : 'Abrir nota';
+    nb.setAttribute('aria-label', nb.title);
+    nb.onmousedown = (e) => e.preventDefault();
+    nb.onclick = () => { ui.note = ui.note === item.id ? null : item.id; ui.noteEdit = null; render(); };
+    meta.append(nb);
+  }
   if (item.due) {
     const d = document.createElement('span');
     d.className = 'due' + (!item.done && new Date(item.due) < new Date() ? ' late' : '');
@@ -769,6 +798,80 @@ function promptRow(item) {
   r.append(inp);
   setTimeout(() => inp.focus());
   return r;
+}
+
+// ---------- Nota com mini tasks ----------
+// Texto livre por tarefa ou subtarefa. Linhas que começam com [ ] ou [x] viram checkbox.
+const MINI_RE = /^(\s*)\[( |x)\]\s?(.*)$/i;
+function noteStats(note) {
+  let total = 0, done = 0;
+  for (const l of (note || '').split('\n')) { const m = l.match(MINI_RE); if (m) { total++; if (m[2].toLowerCase() === 'x') done++; } }
+  return { total, done };
+}
+function noteBlock(item, isSub) {
+  const box = document.createElement('div');
+  box.className = 'note' + (isSub ? ' sub' : '');
+  const editing = ui.noteEdit === item.id || !item.note;
+  if (editing) {
+    const ta = document.createElement('textarea');
+    ta.value = item.note || '';
+    ta.placeholder = 'Descrição. Linhas com [ ] viram mini tasks.';
+    ta.setAttribute('aria-label', 'Nota');
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+    const before = item.note || '';
+    ta.oninput = () => { item.note = ta.value; fit(); save(); };
+    ta.onkeydown = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); ta.blur(); }
+      // Enter numa linha de mini task já abre a próxima.
+      if (e.key === 'Enter' && !e.shiftKey) {
+        const line = ta.value.slice(0, ta.selectionStart).split('\n').pop();
+        const m = line.match(MINI_RE);
+        if (m) {
+          e.preventDefault();
+          if (!m[3].trim()) { ta.setRangeText('', ta.selectionStart - line.length, ta.selectionStart, 'end'); }
+          else ta.setRangeText('\n' + m[1] + '[ ] ', ta.selectionStart, ta.selectionEnd, 'end');
+          ta.dispatchEvent(new Event('input'));
+        }
+      }
+    };
+    ta.onblur = () => setTimeout(() => {
+      if (document.activeElement === ta) return;
+      const v = (item.note || '').replace(/\s+$/, '');
+      if (v !== before) history.push(serialize().replace(JSON.stringify(item.note || ''), JSON.stringify(before)));
+      if (v) item.note = v; else delete item.note;
+      if (!v) ui.note = null;
+      ui.noteEdit = null; save(); render();
+    }, 120);
+    box.append(ta);
+    setTimeout(() => { fit(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+    return box;
+  }
+  const lines = item.note.split('\n');
+  lines.forEach((l, i) => {
+    const m = l.match(MINI_RE);
+    if (m) {
+      const lab = document.createElement('label');
+      lab.className = 'mini' + (m[2].toLowerCase() === 'x' ? ' done' : '');
+      lab.style.paddingInlineStart = (m[1].length * 6) + 'px';
+      const ck = document.createElement('input');
+      ck.type = 'checkbox'; ck.className = 'ck'; ck.checked = m[2].toLowerCase() === 'x';
+      ck.onchange = () => mutate(() => { lines[i] = m[1] + (ck.checked ? '[x] ' : '[ ] ') + m[3]; item.note = lines.join('\n'); });
+      const sp = document.createElement('span'); sp.append(linkify(m[3]));
+      lab.append(ck, sp);
+      box.append(lab);
+    } else {
+      const d = document.createElement('div');
+      d.className = 'ntext';
+      if (l.trim()) d.append(linkify(l)); else d.innerHTML = '&nbsp;';
+      box.append(d);
+    }
+  });
+  const ed = document.createElement('button');
+  ed.className = 'nedit'; ed.textContent = 'Editar nota';
+  ed.onclick = () => { ui.noteEdit = item.id; render(); };
+  box.append(ed);
+  box.ondblclick = (e) => { if (!e.target.closest('input,a')) { ui.noteEdit = item.id; render(); } };
+  return box;
 }
 
 // ---------- Ações ----------
@@ -954,6 +1057,7 @@ function openCtx(e, item, parent) {
     { label: 'Adicionar subtarefa', run: () => { ui.openSub = item.id; item.collapsed = false; render(); } });
   items.push(
     { label: 'Editar', run: () => { ui.focusId = item.id; render(); } },
+    { label: item.note ? 'Abrir nota' : 'Adicionar nota…', run: () => { ui.note = item.id; ui.noteEdit = item.note ? null : item.id; if (!parent) item.collapsed = false; render(); } },
     hasLink(item.text)
       ? { label: 'Remover link', run: () => mutate(() => { item.text = item.text.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/gi, '$1'); }) }
       : { label: 'Adicionar link…', run: () => {
