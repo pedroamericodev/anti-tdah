@@ -2,9 +2,9 @@
 
 use std::{fs, path::PathBuf, time::UNIX_EPOCH};
 use tauri::{
-    menu::{Menu, MenuItem},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, Manager, WebviewWindow, WindowEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -199,8 +199,10 @@ fn main() {
             let _ = app.global_shortcut().register(SHORTCUT);
 
             let open = MenuItem::with_id(app, "show", "Mostrar", true, None::<&str>)?;
+            let update = MenuItem::with_id(app, "update", "Verificar atualizações", true, None::<&str>)?;
+            let sep = PredefinedMenuItem::separator(app)?;
             let exit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &exit])?;
+            let menu = Menu::with_items(app, &[&open, &update, &sep, &exit])?;
             TrayIconBuilder::with_id("tray")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("Tarefas")
@@ -208,6 +210,11 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
                     "show" => show(app),
+                    // A interface faz a verificação e mostra o resultado no aviso de baixo.
+                    "update" => {
+                        show(app);
+                        let _ = app.emit("check-update", ());
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })

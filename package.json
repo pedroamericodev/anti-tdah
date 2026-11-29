@@ -1,6 +1,7 @@
 {
   "name": "notas",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build"

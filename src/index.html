@@ -814,6 +814,7 @@ async function checkUpdate(manual) {
   } catch (e) { if (manual) toast('Não consegui verificar: ' + e, 'OK', hideToast, true); }
 }
 $('#update').onclick = () => { toggleMenu(false); checkUpdate(true); };
+if (T) T.event.listen('check-update', () => checkUpdate(true));
 setTimeout(() => checkUpdate(false), 4000);
 
 // ---------- Item 19: lembretes ----------
