@@ -177,6 +177,9 @@ main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{di
 .sbody label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
 .sbody label:hover{background:var(--hov)}
 .sbody .msec{margin-top:10px}
+.sbody .mi{justify-content:flex-start}
+.sbody .mi svg{width:15px;height:15px;flex:none;color:var(--mut)}
+#quit svg{color:currentColor}
 .sbody .foot{margin-top:12px}
 .credit{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px 4px 14px;border-top:1px solid var(--line);font-size:10.5px;color:var(--mut)}
 .credit a{color:var(--mut);text-decoration:none}
@@ -285,16 +288,16 @@ main::-webkit-scrollbar,.sbody::-webkit-scrollbar,.filters::-webkit-scrollbar{di
     <div id="lblBox"></div>
     <div class="lblnew"><input id="lblNew" placeholder="+ nova label e Enter" aria-label="Nova label" maxlength="24"></div>
     <div class="msec">Dados</div>
-    <button class="mi" id="clear">Arquivar feitos</button>
-    <button class="mi" id="importBtn">Importar (colar texto ou Markdown)</button>
+    <button class="mi" id="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Arquivar feitos</button>
+    <button class="mi" id="importBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Importar (colar texto ou Markdown)</button>
     <div class="imp" id="impBox" hidden>
       <textarea id="impText" placeholder="Cole aqui. Uma tarefa por linha; linhas recuadas viram subtarefas; [x] entra como feita; # Título vira label." aria-label="Texto para importar"></textarea>
       <div class="impbar"><span id="impInfo"></span><button class="mi" id="impGo" style="width:auto">Importar</button></div>
     </div>
-    <button class="mi" id="folder">Abrir pasta das tarefas</button>
-    <button class="mi" id="restore">Restaurar backup</button>
-    <button class="mi" id="update">Procurar atualização</button>
-    <div class="foot"><span><span id="ver">v0.2</span> · <span id="sc">Ctrl+Alt+T</span></span><button class="mi" id="quit" style="width:auto">Sair do app</button></div>
+    <button class="mi" id="folder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Abrir pasta das tarefas</button>
+    <button class="mi" id="restore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Restaurar backup</button>
+    <button class="mi" id="update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M18 2v4h-4M6 22v-4h4"/></svg>Procurar atualização</button>
+    <div class="foot"><span><span id="ver">v0.2</span> · <span id="sc">Ctrl+Alt+T</span></span><button class="mi" id="quit" style="width:auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Sair do app</button></div>
   </div>
 </section>
 <div class="bar" id="newBar" hidden><input id="new" placeholder="Nova tarefa  #label !alta" aria-label="Nova tarefa"></div>
