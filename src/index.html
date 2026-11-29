@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Notas</title>
+<link rel="icon" href="favicon.png">
+<style>
+:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#e7e6e2;--hov:#f1f0ec;--acc:#1c1c1a}
+:root[data-theme=dark]{--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header{position:relative;display:flex;align-items:center;gap:2px;padding:8px 8px 4px 16px;user-select:none}
+.menu{position:absolute;top:44px;right:8px;z-index:9;width:220px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px;font-size:13px}
+.menu[hidden]{display:none}
+.menu label,.mi{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;border:0;background:none;color:var(--fg);font:inherit;text-align:start}
+.menu label:hover,.mi:hover{background:var(--hov)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.seg{display:flex;gap:2px;padding:4px;margin:2px 4px;background:var(--hov);border-radius:8px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:4px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--bg);color:var(--fg)}
+#quit,.mi.danger{color:#c2410c}
+.ctx{position:fixed;top:0;right:auto;width:200px;z-index:20}
+.mi{justify-content:space-between;outline:none}
+.mi:focus-visible{background:var(--hov)}
+.mi kbd{font:inherit;font-size:11px;color:var(--mut)}
+h1{flex:1;margin:0;font-size:15px;font-weight:600}
+.ic{width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.ic:hover{background:var(--hov);color:var(--fg)}
+.ic.on{color:var(--fg)}
+.ic svg{width:16px;height:16px}
+.new{margin:4px 12px 8px;padding:8px 10px;width:calc(100% - 24px);border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;outline:none}
+.new:focus{border-color:var(--mut)}
+.new::placeholder{color:var(--mut)}
+main{flex:1;overflow:auto;padding:0 8px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;min-height:32px}
+.row:hover{background:var(--hov)}
+.row .act{opacity:0}
+.row:hover .act,.row:focus-within .act{opacity:1}
+.sub{padding-left:34px}
+.ck{appearance:none;flex:none;width:16px;height:16px;margin:0;border:1.5px solid var(--mut);border-radius:5px;cursor:pointer;display:grid;place-items:center}
+.ck:checked{background:var(--acc);border-color:var(--acc)}
+.ck:checked::after{content:"";width:8px;height:4px;border:2px solid var(--bg);border-top:0;border-right:0;transform:translate(0,-1px) rotate(-45deg)}
+.tx{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;padding:2px 0;outline:none;text-overflow:ellipsis}
+.done .tx{color:var(--mut);text-decoration:line-through}
+.subin{flex:1;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;padding:2px 0;outline:none}
+.subin::placeholder{color:var(--mut)}
+.act{width:24px;height:24px}
+.act svg{width:14px;height:14px}
+.empty{color:var(--mut);text-align:center;padding:40px 16px;font-size:13px}
+footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px 12px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+footer label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.clear{border:0;background:none;color:var(--mut);font:inherit;cursor:pointer;padding:4px;border-radius:6px}
+.clear:hover{color:var(--fg)}
+</style>
+</head>
+<body>
+<header data-tauri-drag-region>
+  <h1 data-tauri-drag-region>Notas</h1>
+  <button class="ic" id="pin" aria-label="Fixar por cima das janelas" title="Fixar por cima">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8V5h6v5.8l3 3.2v2H6v-2z"/><path d="M8 3h8"/></svg>
+  </button>
+  <button class="ic" id="gear" aria-label="Configurações" title="Configurações" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+  </button>
+  <button class="ic" id="close" aria-label="Minimizar" title="Minimizar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <div class="menu" id="menu" hidden>
+    <label><input type="checkbox" class="ck" id="auto"> Iniciar com o Windows</label>
+    <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
+    <label><input type="checkbox" class="ck" id="hidedone"> Esconder concluídas</label>
+    <div class="seg" role="group" aria-label="Tema">
+      <button data-theme="system">Sistema</button><button data-theme="light">Claro</button><button data-theme="dark">Escuro</button>
+    </div>
+    <hr>
+    <button class="mi" id="clear">Limpar concluídas</button>
+    <button class="mi" id="quit">Sair do Notas</button>
+  </div>
+</header>
+<input class="new" id="new" placeholder="Nova tarefa e Enter" autofocus>
+<main id="list"></main>
+<div class="menu ctx" id="ctx" role="menu" hidden></div>
+<script>
+const T = window.__TAURI__;
+const invoke = (c, a) => T ? T.core.invoke(c, a) : Promise.resolve(false);
+const KEY = 'notas.v1';
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+let openSub = null;
+const save = () => localStorage.setItem(KEY, JSON.stringify(tasks));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const $ = (s) => document.querySelector(s);
+const ICON = {
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+
+function row(item, parent) {
+  const r = document.createElement('div');
+  r.className = 'row' + (parent ? ' sub' : '') + (item.done ? ' done' : '');
+  r.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openCtx(e, item, parent); };
+  const ck = document.createElement('input');
+  ck.type = 'checkbox'; ck.className = 'ck'; ck.checked = item.done;
+  ck.setAttribute('aria-label', 'Concluir');
+  ck.onchange = () => {
+    item.done = ck.checked;
+    if (!parent && item.subs) item.subs.forEach(s => s.done = ck.checked);
+    if (parent) parent.done = parent.subs.every(s => s.done);
+    save(); render();
+  };
+  const tx = document.createElement('input');
+  tx.className = 'tx'; tx.value = item.text; tx._item = item;
+  tx.onkeyup = (e) => { if (e.key === 'Delete' && !tx.value) remove(item, parent); }; tx.setAttribute('aria-label', 'Texto');
+  tx.oninput = () => { item.text = tx.value; save(); };
+  tx.onkeydown = (e) => { if (e.key === 'Enter') tx.blur(); };
+  tx.onblur = () => { if (!item.text.trim()) remove(item, parent); };
+  r.append(ck, tx);
+  if (!parent) {
+    const add = document.createElement('button');
+    add.className = 'ic act'; add.innerHTML = ICON.plus; add.title = 'Subtarefa';
+    add.setAttribute('aria-label', 'Adicionar subtarefa');
+    add.onmousedown = (e) => e.preventDefault();
+    add.onclick = () => { openSub = item.id; render(); };
+    r.append(add);
+  }
+  const del = document.createElement('button');
+  del.className = 'ic act'; del.innerHTML = ICON.x; del.title = 'Apagar';
+  del.setAttribute('aria-label', 'Apagar');
+  del.onclick = () => remove(item, parent);
+  r.append(del);
+  return r;
+}
+
+function remove(item, parent) {
+  if (parent) parent.subs = parent.subs.filter(s => s !== item);
+  else tasks = tasks.filter(t => t !== item);
+  save(); render();
+}
+
+function render() {
+  const list = $('#list');
+  list.innerHTML = '';
+  if (!tasks.length) { list.innerHTML = '<div class="empty">Nada por aqui. Escreva acima.</div>'; return; }
+  const hide = localStorage.getItem('notas.hidedone') === '1';
+  for (const t of tasks) {
+    t.subs ||= [];
+    if (hide && t.done) continue;
+    list.append(row(t));
+    for (const s of t.subs) if (!(hide && s.done)) list.append(row(s, t));
+    if (openSub === t.id) {
+      const r = document.createElement('div');
+      r.className = 'row sub';
+      const inp = document.createElement('input');
+      inp.className = 'subin'; inp.placeholder = 'Subtarefa e Enter';
+      inp.onkeydown = (e) => {
+        if (e.key === 'Enter' && inp.value.trim()) {
+          t.subs.push({ id: uid(), text: inp.value.trim(), done: false });
+          t.done = false; save(); render();
+        } else if (e.key === 'Escape') { openSub = null; render(); }
+      };
+      inp.onblur = () => { if (!inp.value.trim()) setTimeout(() => { if (openSub === t.id && document.activeElement !== inp) { openSub = null; render(); } }, 150); };
+      r.append(inp); list.append(r);
+      inp.focus();
+    }
+  }
+}
+
+$('#new').onkeydown = (e) => {
+  const v = e.target.value.trim();
+  if (e.key === 'Enter' && v) {
+    tasks.unshift({ id: uid(), text: v, done: false, subs: [] });
+    e.target.value = ''; save(); render();
+  }
+};
+$('#clear').onclick = () => {
+  tasks = tasks.filter(t => !t.done);
+  tasks.forEach(t => t.subs = t.subs.filter(s => !s.done));
+  save(); render();
+};
+
+let pinned = localStorage.getItem('notas.pin') === '1';
+const applyPin = () => {
+  $('#pin').classList.toggle('on', pinned);
+  $('#pin').title = pinned ? 'Desafixar' : 'Fixar por cima';
+  $('#pin').setAttribute('aria-pressed', pinned);
+  invoke('set_pinned', { pinned });
+};
+$('#pin').onclick = () => { pinned = !pinned; localStorage.setItem('notas.pin', pinned ? '1' : '0'); applyPin(); };
+applyPin();
+
+invoke('get_autostart').then(v => $('#auto').checked = !!v);
+$('#auto').onchange = (e) => invoke('set_autostart', { enabled: e.target.checked });
+
+const pref = (k, d) => localStorage.getItem('notas.' + k) ?? d;
+const setPref = (k, v) => localStorage.setItem('notas.' + k, v);
+const win = () => T && T.window.getCurrentWindow();
+
+$('#close').onclick = () => {
+  if (pref('xquit', '0') === '1') invoke('quit'); else win()?.minimize();
+};
+$('#quit').onclick = () => invoke('quit');
+
+$('#xquit').checked = pref('xquit', '0') === '1';
+$('#xquit').onchange = (e) => {
+  setPref('xquit', e.target.checked ? '1' : '0');
+  $('#close').title = e.target.checked ? 'Fechar' : 'Minimizar';
+  $('#close').setAttribute('aria-label', $('#close').title);
+};
+$('#xquit').onchange({ target: $('#xquit') });
+
+$('#hidedone').checked = pref('hidedone', '0') === '1';
+$('#hidedone').onchange = (e) => { setPref('hidedone', e.target.checked ? '1' : '0'); render(); };
+
+const applyTheme = (t) => {
+  if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+};
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { setPref('theme', b.dataset.theme); applyTheme(b.dataset.theme); });
+applyTheme(pref('theme', 'system'));
+
+const menu = $('#menu');
+const toggleMenu = (open) => { menu.hidden = !open; $('#gear').setAttribute('aria-expanded', open); };
+$('#gear').onclick = (e) => { e.stopPropagation(); toggleMenu(menu.hidden); };
+document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) toggleMenu(false); });
+menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleMenu(false); $('#gear').focus(); } });
+
+// Menu do clique direito
+const ctx = $('#ctx');
+const closeCtx = () => { ctx.hidden = true; ctx.innerHTML = ''; };
+function showCtx(e, items) {
+  ctx.innerHTML = '';
+  for (const it of items) {
+    if (it === '-') { ctx.append(document.createElement('hr')); continue; }
+    const b = document.createElement('button');
+    b.className = 'mi' + (it.danger ? ' danger' : '');
+    b.innerHTML = `<span>${it.label}</span>${it.key ? `<kbd>${it.key}</kbd>` : ''}`;
+    b.onmousedown = (ev) => ev.preventDefault();
+    b.onclick = () => { closeCtx(); it.run(); };
+    ctx.append(b);
+  }
+  ctx.hidden = false;
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = Math.min(e.clientX, innerWidth - w - 6) + 'px';
+  ctx.style.top = Math.min(e.clientY, innerHeight - h - 6) + 'px';
+  ctx.querySelector('button')?.focus();
+}
+function editItem(item) {
+  render();
+  const el = [...document.querySelectorAll('.tx')].find(x => x._item === item);
+  el?.focus(); el?.select();
+}
+function openCtx(e, item, parent) {
+  const arr = parent ? parent.subs : tasks;
+  const i = arr.indexOf(item);
+  const items = [];
+  if (!parent) items.push({ label: 'Adicionar subtarefa', run: () => { openSub = item.id; render(); } });
+  items.push(
+    { label: 'Editar', run: () => editItem(item) },
+    { label: item.done ? 'Desmarcar' : 'Marcar como feita', run: () => {
+      item.done = !item.done;
+      if (!parent) item.subs.forEach(s => s.done = item.done);
+      else parent.done = parent.subs.every(s => s.done);
+      save(); render();
+    } },
+    { label: 'Duplicar', run: () => {
+      const copy = JSON.parse(JSON.stringify(item));
+      copy.id = uid(); (copy.subs || []).forEach(s => s.id = uid());
+      arr.splice(i + 1, 0, copy); save(); render();
+    } },
+    { label: 'Copiar texto', run: () => navigator.clipboard?.writeText(
+      [item.text, ...(item.subs || []).map(s => '  - ' + s.text)].join('\n')) },
+    '-'
+  );
+  if (i > 0) items.push({ label: 'Mover para cima', run: () => { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); save(); render(); } });
+  if (i < arr.length - 1) items.push({ label: 'Mover para baixo', run: () => { arr.splice(i + 1, 0, arr.splice(i, 1)[0]); save(); render(); } });
+  if (parent) items.push({ label: 'Virar tarefa', run: () => {
+    parent.subs.splice(i, 1); item.subs = [];
+    tasks.splice(tasks.indexOf(parent) + 1, 0, item); save(); render();
+  } });
+  items.push('-', { label: 'Excluir', key: 'Del', danger: true, run: () => remove(item, parent) });
+  showCtx(e, items);
+}
+// Campos de texto: só o essencial
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const el = e.target.closest('input:not([type=checkbox])');
+  if (!el) return closeCtx();
+  const sel = () => el.value.slice(el.selectionStart, el.selectionEnd);
+  const put = (t) => { el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input')); };
+  const items = [];
+  if (sel()) items.push(
+    { label: 'Recortar', key: 'Ctrl+X', run: () => { navigator.clipboard?.writeText(sel()); put(''); el.focus(); } },
+    { label: 'Copiar', key: 'Ctrl+C', run: () => navigator.clipboard?.writeText(sel()) });
+  items.push({ label: 'Colar', key: 'Ctrl+V', run: async () => { el.focus(); put(await navigator.clipboard.readText()); } });
+  if (el.value) items.push({ label: 'Selecionar tudo', key: 'Ctrl+A', run: () => { el.focus(); el.select(); } });
+  showCtx(e, items);
+});
+document.addEventListener('mousedown', (e) => { if (!ctx.hidden && !ctx.contains(e.target)) closeCtx(); });
+addEventListener('blur', closeCtx);
+ctx.addEventListener('keydown', (e) => {
+  const bs = [...ctx.querySelectorAll('button')], k = bs.indexOf(document.activeElement);
+  if (e.key === 'Escape') closeCtx();
+  if (e.key === 'ArrowDown') { e.preventDefault(); bs[(k + 1) % bs.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); bs[(k - 1 + bs.length) % bs.length].focus(); }
+});
+
+render();
+</script>
+</body>
+</html>
