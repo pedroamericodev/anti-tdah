@@ -140,6 +140,15 @@ fn set_pinned(window: WebviewWindow, pinned: bool) -> Result<(), String> {
     window.set_always_on_top(pinned).map_err(|e| e.to_string())
 }
 
+/// Dois tamanhos fixos: normal 340x560 e grande 440x720 (pixels lógicos, respeitam a escala do Windows).
+#[tauri::command]
+fn set_window_size(window: WebviewWindow, large: bool) -> Result<(), String> {
+    let (w, h) = if large { (440.0, 720.0) } else { (340.0, 560.0) };
+    window
+        .set_size(tauri::LogicalSize::new(w, h))
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn hide_window(window: WebviewWindow) -> Result<(), String> {
     window.hide().map_err(|e| e.to_string())
@@ -257,6 +266,7 @@ fn main() {
             install_update,
             set_pinned,
             hide_window,
+            set_window_size,
             get_autostart,
             set_autostart,
             shortcut_label,

@@ -6,15 +6,18 @@
 <link rel="icon" href="favicon.png">
 <style>
 @font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono.woff2") format("woff2");font-weight:100 800;font-display:block}
-:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#e7e6e2;--hov:#f1f0ec;--acc:#1c1c1a;--err:#b42318;--hi:#dc2626;--md:#b45309;--lo:#1d4ed8}
-:root[data-theme=dark]{--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--hi:#f87171;--md:#fbbf24;--lo:#60a5fa}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--hi:#f87171;--md:#fbbf24;--lo:#60a5fa}}
+:root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#e7e6e2;--hov:#f1f0ec;--acc:#1c1c1a;--err:#b42318;--cr:#dc2626;--hi:#ea580c;--md:#ca8a04;--lo:#2563eb;--doing:#16a34a}
+:root[data-theme=dark]{--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--cr:#ef4444;--hi:#fb923c;--md:#facc15;--lo:#60a5fa;--doing:#4ade80}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#191918;--fg:#ecebe7;--mut:#9a9994;--line:#2c2c2a;--hov:#232321;--acc:#ecebe7;--err:#f97066;--cr:#ef4444;--hi:#fb923c;--md:#facc15;--lo:#60a5fa;--doing:#4ade80}}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace}
 body{display:flex;flex-direction:column;overflow:hidden}
 button,input{font:inherit}
 header{position:relative;display:flex;align-items:center;gap:2px;padding:8px 8px 4px 14px;user-select:none}
-h1{flex:1;margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em}
+h1{flex:1;min-width:0;margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body,main,header,.settings{overflow-x:hidden}
+.seg button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcount{flex:none}
 .ic{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center;flex:none}
 .ic:hover{background:var(--hov);color:var(--fg)}
 .ic.on{color:var(--fg)}
@@ -52,8 +55,8 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 .tv a{color:var(--lo);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .tv a:hover{text-decoration-thickness:2px}
 .tv:focus-visible{outline:2px solid var(--mut);outline-offset:2px;border-radius:4px}
-.prio{flex:none;font-weight:700;font-size:11.5px;letter-spacing:-.08em;min-width:14px}
-.p1{color:var(--hi)}.p2{color:var(--md)}.p3{color:var(--lo)}
+.prio{flex:none;width:8px;height:8px;border-radius:50%}
+.p4{background:var(--cr)}.p1{background:var(--hi)}.p2{background:var(--md)}.p3{background:var(--lo)}
 .seg.viewseg{margin:0 12px 6px}
 .grip{flex:none;width:12px;height:20px;display:grid;place-items:center;color:var(--mut);cursor:grab;opacity:0;margin-inline-start:-4px}
 .grip svg{width:10px;height:14px}
@@ -86,6 +89,13 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 .foot a:hover{color:var(--fg);text-decoration:underline}
 .ghead{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;padding:4px 6px;border:0;background:none;color:var(--mut);cursor:pointer;border-radius:8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:start}
 .ghead:first-child{margin-top:0}
+.doing-head{color:var(--doing);cursor:default}
+.doing-head:hover{background:none}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--doing);flex:none;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.row.doing{background:color-mix(in srgb,var(--doing) 10%,transparent);box-shadow:inset 2px 0 0 var(--doing)}
+.row.doing .act.on{opacity:1;color:var(--doing)}
 .today{font-size:10.5px;font-weight:400;color:var(--mut);margin-inline-start:6px}
 .dayhead{padding:6px 8px 2px;font-size:10.5px;color:var(--mut)}
 .done-head{margin-top:14px;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
@@ -144,7 +154,7 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <div class="menu" id="menu" hidden>
-    <button class="mi" id="clear">Limpar concluídas</button>
+    <button class="mi" id="clear">Arquivar feitos</button>
     <button class="mi" id="openSettings">Configurações</button>
     <button class="mi" id="quit">Sair</button>
   </div>
@@ -160,8 +170,15 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
     <div class="msec">Geral</div>
     <label><input type="checkbox" class="ck" id="auto"> Iniciar com o Windows</label>
     <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
-    <label><input type="checkbox" class="ck" id="hidedone"> Esconder concluídas</label>
     <label><input type="checkbox" class="ck" id="sortprio"> Ordenar por prioridade</label>
+    <div class="msec">Separar por</div>
+    <div class="seg" id="groupSeg" role="group" aria-label="Separar por">
+      <button data-group="none">Nada</button><button data-group="label">Label</button><button data-group="prio">Prioridade</button>
+    </div>
+    <div class="msec">Tamanho</div>
+    <div class="seg" id="sizeSeg" role="group" aria-label="Tamanho da janela">
+      <button data-size="normal">Normal</button><button data-size="large">Grande</button>
+    </div>
     <div class="msec">Tema</div>
     <div class="seg" id="themeSeg" role="group" aria-label="Tema">
       <button data-theme="system">Sistema</button><button data-theme="light">Claro</button><button data-theme="dark">Escuro</button>
@@ -178,9 +195,6 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 </section>
 <div class="bar" id="newBar"><input id="new" placeholder="Nova tarefa  #label !alta" autofocus aria-label="Nova tarefa"></div>
 <div class="bar" id="searchBar" hidden><input id="search" placeholder="Buscar" aria-label="Buscar"></div>
-<div class="seg viewseg" id="groupSeg" role="group" aria-label="Separar por">
-  <button data-group="none">Lista</button><button data-group="label">Label</button><button data-group="prio">Prioridade</button>
-</div>
 <div class="filters" id="filters" hidden></div>
 <main id="list"></main>
 <footer class="credit"><a id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Desenvolvido por Pedro Américo</a></footer>
@@ -194,10 +208,15 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const KEY = 'notas.v1';
 const pref = (k, d) => { try { return localStorage.getItem('notas.' + k) ?? d; } catch { return d; } };
 const setPref = (k, v) => { try { localStorage.setItem('notas.' + k, v); } catch {} };
-const PRIO = { 1: 'Alta', 2: 'Média', 3: 'Baixa' };
+// Valores salvos: 4 crítica, 1 alta, 2 média, 3 baixa (4 veio depois, por isso fora de ordem).
+const PRIO = { 4: 'Crítica', 1: 'Alta', 2: 'Média', 3: 'Baixa' };
+const PRIOS = [4, 1, 2, 3];
+const prioRank = (p) => (p ? PRIOS.indexOf(p) : 9);
 const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
   chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 };
 
@@ -295,8 +314,10 @@ function fmtDue(due) {
 function parseNew(text) {
   let label = null, prio = 0;
   text = text.replace(/(^|\s)#([^\s#!]+)/g, (_, s, l) => { label = l; return s; });
-  text = text.replace(/(^|\s)!(alta|a|1|media|média|m|2|baixa|b|3)(?=\s|$)/i, (_, s, p) => {
-    p = p.toLowerCase(); prio = /^(alta|a|1)$/.test(p) ? 1 : /^(baixa|b|3)$/.test(p) ? 3 : 2; return s;
+  text = text.replace(/(^|\s)!(critica|crítica|c|0|alta|a|1|media|média|m|2|baixa|b|3)(?=\s|$)/i, (_, s, p) => {
+    p = p.toLowerCase();
+    prio = /^(critica|crítica|c|0)$/.test(p) ? 4 : /^(alta|a|1)$/.test(p) ? 1 : /^(baixa|b|3)$/.test(p) ? 3 : 2;
+    return s;
   });
   return { text: text.replace(/\s+/g, ' ').trim(), label, prio };
 }
@@ -345,26 +366,37 @@ function render() {
   list.innerHTML = '';
   renderFilters();
 
-  const hide = pref('hidedone', '0') === '1';
+  const hide = false;
   let view = tasks.filter((t) =>
     (!ui.label || t.label === ui.label) &&
     (!hide || !t.done) &&
     (!ui.q || matches(t.text) || (t.subs || []).some((s) => matches(s.text))));
-  if (pref('sortprio', '0') === '1') view = [...view].sort((a, b) => (a.prio || 9) - (b.prio || 9));
+  if (pref('sortprio', '0') === '1') view = [...view].sort((a, b) => prioRank(a.prio) - prioRank(b.prio));
 
   if (!view.length) {
     list.innerHTML = `<div class="empty">${tasks.length ? 'Nada com esse filtro.' : 'Nada por aqui. Escreva acima.'}</div>`;
   }
-  // Concluídas saem da lista e vão para a seção Feitos, no fim.
+  // Concluídas saem da lista e vão para a seção Feitos, no fim; arquivadas não aparecem.
+  view = view.filter((t) => !t.archived);
   const doneList = view.filter((t) => t.done);
   view = view.filter((t) => !t.done);
+  // Fazendo: fica no topo, fora dos grupos.
+  const doingList = view.filter((t) => t.doing);
+  view = view.filter((t) => !t.doing);
+  if (doingList.length) {
+    const h = document.createElement('div');
+    h.className = 'ghead doing-head';
+    h.innerHTML = '<span class="pulse" aria-hidden="true"></span><span class="gname">Fazendo</span>';
+    list.append(h);
+    doingList.forEach((t) => renderTask(t, list, hide));
+  }
   const group = pref('group', 'none');
   if (group === 'none') { view.forEach((t) => renderTask(t, list, hide)); }
   else {
     const groups = group === 'label'
       ? [...allLabels().map((l) => ({ key: l, name: '#' + l, color: labelColor(l), test: (t) => t.label === l })),
          { key: '', name: 'Sem label', test: (t) => !t.label || !labels.includes(t.label) }]
-      : [...[1, 2, 3].map((p) => ({ key: 'p' + p, name: PRIO[p], dot: p, test: (t) => t.prio === p })),
+      : [...PRIOS.map((p) => ({ key: 'p' + p, name: PRIO[p], dot: p, test: (t) => t.prio === p })),
          { key: 'p0', name: 'Sem prioridade', test: (t) => !t.prio }];
     const closed = JSON.parse(pref('closedGroups', '[]'));
     for (const g of groups) {
@@ -375,8 +407,7 @@ function render() {
       const h = document.createElement('button');
       h.className = 'ghead' + (isClosed ? ' closed' : '');
       h.setAttribute('aria-expanded', !isClosed);
-      h.innerHTML = ICON.chev + (g.dot ? `<span class="prio p${g.dot}">${'!'.repeat(4 - g.dot)}</span>` : '') + '<span class="gname"></span><span class="gcount"></span>';
-      if (g.dot) h.querySelector('.gname').style.color = `var(--${['', 'hi', 'md', 'lo'][g.dot]})`;
+      h.innerHTML = ICON.chev + (g.dot ? `<span class="prio p${g.dot}"></span>` : '') + '<span class="gname"></span><span class="gcount"></span>';
       setupGroupDrop(h, g, group);
       h.querySelector('.gname').textContent = g.name;
       if (g.color) h.querySelector('.gname').style.color = g.color;
@@ -462,7 +493,7 @@ function renderFilters() {
 
 function row(item, parent) {
   const r = document.createElement('div');
-  r.className = 'row' + (parent ? ' sub' : '') + (item.done ? ' done' : '');
+  r.className = 'row' + (parent ? ' sub' : '') + (item.done ? ' done' : '') + (!parent && item.doing ? ' doing' : '');
   r.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openCtx(e, item, parent); };
   setupDrag(r, item, parent);
 
@@ -485,7 +516,7 @@ function row(item, parent) {
   if (item.prio && pref('group', 'none') !== 'prio') {
     const p = document.createElement('span');
     p.className = 'prio p' + item.prio; p.title = 'Prioridade ' + PRIO[item.prio];
-    p.textContent = '!'.repeat(4 - item.prio);
+    p.setAttribute('role', 'img');
     p.setAttribute('aria-label', 'Prioridade ' + PRIO[item.prio]);
     r.append(p);
   }
@@ -543,6 +574,17 @@ function row(item, parent) {
   }
   if (meta.childNodes.length) r.append(meta);
 
+  if (!parent && !item.done) {
+    const play = document.createElement('button');
+    play.className = 'ic act' + (item.doing ? ' on' : '');
+    play.innerHTML = item.doing ? ICON.pause : ICON.play;
+    play.title = item.doing ? 'Parar de fazer (Ctrl+D)' : 'Fazendo agora (Ctrl+D)';
+    play.setAttribute('aria-label', play.title);
+    play.setAttribute('aria-pressed', !!item.doing);
+    play.onmousedown = (e) => e.preventDefault();
+    play.onclick = () => mutate(() => setDoing(item));
+    r.append(play);
+  }
   if (!parent) {
     const add = document.createElement('button');
     add.className = 'ic act'; add.innerHTML = ICON.plus; add.title = 'Subtarefa';
@@ -632,8 +674,15 @@ function promptRow(item) {
 // doneAt guarda quando foi concluída: alimenta a métrica do dia e os grupos por dia em Feitos.
 function markDone(it, done) {
   if (done && !it.done) it.doneAt = Date.now();
-  if (!done) delete it.doneAt;
+  if (!done) { delete it.doneAt; delete it.archived; }
+  if (done) delete it.doing;
   it.done = done;
+}
+// Só uma tarefa em andamento por vez.
+function setDoing(item) {
+  const on = !item.doing;
+  tasks.forEach((t) => delete t.doing);
+  if (on) { item.doing = true; if (item.done) markDone(item, false); }
 }
 function toggleDone(item, parent) {
   const done = !item.done;
@@ -687,7 +736,8 @@ function outdent(item, parent) {
 function rowKeys(e, item, parent, tx) {
   const txs = [...document.querySelectorAll('.tx')];
   const i = txs.indexOf(tx);
-  if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); ui.focusId = item.id; mutate(() => toggleDone(item, parent)); }
+  if (e.key.toLowerCase() === 'd' && e.ctrlKey && !parent) { e.preventDefault(); ui.focusId = item.id; mutate(() => setDoing(item)); }
+  else if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); ui.focusId = item.id; mutate(() => toggleDone(item, parent)); }
   else if (e.key === 'Enter') tx.blur();
   else if (e.key === 'ArrowUp' && e.altKey) { e.preventDefault(); moveBy(item, parent, -1); }
   else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); moveBy(item, parent, 1); }
@@ -798,7 +848,9 @@ function openCtx(e, item, parent) {
   const i = arr.indexOf(item);
   const pos = { x: e.clientX, y: e.clientY };
   const items = [];
-  if (!parent) items.push({ label: 'Adicionar subtarefa', run: () => { ui.openSub = item.id; item.collapsed = false; render(); } });
+  if (!parent) items.push(
+    { label: item.doing ? 'Parar de fazer' : 'Fazendo agora', key: 'Ctrl+D', run: () => mutate(() => setDoing(item)) },
+    { label: 'Adicionar subtarefa', run: () => { ui.openSub = item.id; item.collapsed = false; render(); } });
   items.push(
     { label: 'Editar', run: () => { ui.focusId = item.id; render(); } },
     hasLink(item.text)
@@ -819,7 +871,7 @@ function openCtx(e, item, parent) {
   if (!parent) {
     items.push(
       { label: 'Prioridade ›', sub: [
-        ...[1, 2, 3].map((p) => ({ label: (item.prio === p ? '• ' : '') + PRIO[p], run: () => mutate(() => { item.prio = p; }) })),
+        ...PRIOS.map((p) => ({ label: (item.prio === p ? '• ' : '') + PRIO[p], run: () => mutate(() => { item.prio = p; }) })),
         { label: 'Sem prioridade', run: () => mutate(() => { delete item.prio; }) }
       ] },
       { label: item.label ? 'Label: ' + item.label + ' ›' : 'Label ›', sub: [
@@ -960,10 +1012,12 @@ $('#lblNew').onkeydown = (e) => {
 };
 renderLabelSettings();
 
-$('#clear').onclick = () => mutate(() => {
-  tasks = tasks.filter((t) => !t.done);
-  tasks.forEach((t) => (t.subs = t.subs.filter((s) => !s.done)));
-}, 'Concluídas removidas');
+// Arquivar tira de Feitos, mas mantém no arquivo: a métrica e o histórico continuam.
+$('#clear').onclick = () => {
+  const n = tasks.filter((t) => t.done && !t.archived).length;
+  if (!n) return toast('Nada para arquivar.', 'OK', hideToast);
+  mutate(() => tasks.forEach((t) => { if (t.done) { t.archived = true; delete t.doing; } }), n + (n > 1 ? ' feitos arquivados' : ' feito arquivado'));
+};
 $('#folder').onclick = () => { toggleMenu(false); invoke('open_data_dir'); };
 $('#restore').onclick = async () => {
   toggleMenu(false);
@@ -983,7 +1037,6 @@ const bindCheck = (id, key, after) => {
   after && after(el.checked);
 };
 bindCheck('xquit', 'xquit', (on) => { $('#close').title = on ? 'Fechar' : 'Esconder na bandeja'; $('#close').setAttribute('aria-label', $('#close').title); });
-bindCheck('hidedone', 'hidedone', () => render());
 bindCheck('sortprio', 'sortprio', () => render());
 
 let pinned = pref('pin', '0') === '1';
@@ -1007,6 +1060,12 @@ document.querySelectorAll('#themeSeg button').forEach((b) => (b.onclick = () => 
 const applyGroup = (g) => document.querySelectorAll('#groupSeg button').forEach((b) => b.classList.toggle('on', b.dataset.group === g));
 document.querySelectorAll('#groupSeg button').forEach((b) => (b.onclick = () => { setPref('group', b.dataset.group); applyGroup(b.dataset.group); render(); }));
 applyGroup(pref('group', 'none'));
+const applySize = (s) => {
+  document.querySelectorAll('#sizeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.size === s));
+  invoke('set_window_size', { large: s === 'large' });
+};
+document.querySelectorAll('#sizeSeg button').forEach((b) => (b.onclick = () => { setPref('size', b.dataset.size); applySize(b.dataset.size); }));
+applySize(pref('size', 'normal'));
 applyTheme(pref('theme', 'system'));
 
 // ---------- Versão, atalho e atualização ----------
