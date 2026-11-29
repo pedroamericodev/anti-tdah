@@ -82,6 +82,18 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 .gname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gcount{font-weight:400;letter-spacing:0}
 .meta{margin-left:auto}
+.settings{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;background:var(--bg)}
+.settings[hidden]{display:none}
+.shead{display:flex;align-items:center;gap:4px;padding:8px 8px 4px;user-select:none}
+.shead h2{margin:0;font-size:13px;font-weight:600}
+.sbody{flex:1;overflow:auto;padding:0 8px 12px;display:flex;flex-direction:column;gap:1px;font-size:12px}
+.sbody label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.sbody label:hover{background:var(--hov)}
+.sbody .msec{margin-top:10px}
+.sbody .foot{margin-top:12px}
+.credit{flex:none;text-align:center;padding:4px 0 6px;font-size:10.5px}
+.credit a{color:var(--mut);text-decoration:none}
+.credit a:hover{color:var(--fg);text-decoration:underline}
 .msec{padding:4px 8px 2px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .lbls{display:flex;flex-wrap:wrap;gap:4px;padding:2px 8px}
 .lbls:empty::before{content:"Nenhuma ainda.";font-size:11px;color:var(--mut)}
@@ -118,36 +130,48 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <div class="menu" id="menu" hidden>
-    <label><input type="checkbox" class="ck" id="auto"> Iniciar com o Windows</label>
-    <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
-    <label><input type="checkbox" class="ck" id="hidedone"> Esconder concluídas</label>
-    <label><input type="checkbox" class="ck" id="sortprio"> Ordenar por prioridade</label>
     <div class="msec">Agrupar por</div>
     <div class="seg" id="groupSeg" role="group" aria-label="Agrupar por">
       <button data-group="none">Nada</button><button data-group="label">Label</button><button data-group="prio">Prioridade</button>
     </div>
+    <hr>
+    <button class="mi" id="clear">Limpar concluídas</button>
+    <button class="mi" id="openSettings">Configurações</button>
+    <button class="mi" id="quit">Sair</button>
+  </div>
+</header>
+<section class="settings" id="settings" hidden aria-label="Configurações">
+  <div class="shead">
+    <button class="ic" id="back" aria-label="Voltar" title="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+    <h2>Configurações</h2>
+  </div>
+  <div class="sbody">
+    <div class="msec">Geral</div>
+    <label><input type="checkbox" class="ck" id="auto"> Iniciar com o Windows</label>
+    <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
+    <label><input type="checkbox" class="ck" id="hidedone"> Esconder concluídas</label>
+    <label><input type="checkbox" class="ck" id="sortprio"> Ordenar por prioridade</label>
     <div class="msec">Tema</div>
     <div class="seg" id="themeSeg" role="group" aria-label="Tema">
       <button data-theme="system">Sistema</button><button data-theme="light">Claro</button><button data-theme="dark">Escuro</button>
     </div>
-    <hr>
     <div class="msec">Labels</div>
     <div class="lbls" id="lblBox"></div>
     <div class="lblnew"><input id="lblNew" placeholder="Nova label e Enter" aria-label="Nova label" maxlength="24"></div>
-    <hr>
-    <button class="mi" id="clear">Limpar concluídas</button>
+    <div class="msec">Dados</div>
     <button class="mi" id="folder">Abrir pasta das tarefas</button>
     <button class="mi" id="restore">Restaurar backup</button>
     <button class="mi" id="update">Procurar atualização</button>
-    <button class="mi" id="quit">Sair do Tarefas</button>
-    <hr>
-    <div class="foot"><a id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Pedro Américo</a><span><span id="ver">v0.2.0</span> · <span id="sc">Ctrl+Alt+T</span></span></div>
+    <div class="foot"><span id="ver">v0.2</span><span>Mostrar/esconder: <span id="sc">Ctrl+Alt+T</span></span></div>
   </div>
-</header>
+</section>
 <div class="bar" id="newBar"><input id="new" placeholder="Nova tarefa  #label !alta" autofocus aria-label="Nova tarefa"></div>
 <div class="bar" id="searchBar" hidden><input id="search" placeholder="Buscar" aria-label="Buscar"></div>
 <div class="filters" id="filters" hidden></div>
 <main id="list"></main>
+<footer class="credit"><a id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Desenvolvido por Pedro Américo</a></footer>
 <div class="menu ctx" id="ctx" role="menu" hidden></div>
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn"></button></div>
 <script>
@@ -194,12 +218,13 @@ async function loadFromFile() {
   try { applyData(JSON.parse(raw)); } catch { toast('tarefas.json está inválido. Use Restaurar backup.', 'OK', hideToast, true); }
   lastMtime = await invoke('data_mtime');
   render();
+  renderLabelSettings();
 }
 // Item 11: recarrega quando o arquivo muda fora do app (OneDrive, edição manual).
 setInterval(async () => {
   if (!T || document.activeElement?.matches('.tx,.inline input')) return;
   const m = await invoke('data_mtime').catch(() => 0);
-  if (m && lastMtime && m !== lastMtime) { lastMtime = m; const raw = await invoke('load_tasks'); try { applyData(JSON.parse(raw)); render(); } catch {} }
+  if (m && lastMtime && m !== lastMtime) { lastMtime = m; const raw = await invoke('load_tasks'); try { applyData(JSON.parse(raw)); render(); renderLabelSettings(); } catch {} }
 }, 3000);
 
 // ---------- Desfazer ----------
@@ -662,7 +687,7 @@ document.addEventListener('contextmenu', (e) => {
       { label: 'Buscar', key: 'Ctrl+F', run: () => toggleSearch(true) },
       '-',
       { label: pinned ? 'Desafixar' : 'Fixar por cima', run: () => $('#pin').click() },
-      { label: 'Configurações', run: () => toggleMenu(true) }
+      { label: 'Configurações', run: () => openSettings() }
     ]);
   }
   const sel = () => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
@@ -741,7 +766,17 @@ function renderLabelSettings() {
     box.append(c);
   }
 }
-function openLabelSettings() { toggleMenu(true); setTimeout(() => $('#lblNew').focus()); }
+function openSettings(focus) {
+  toggleMenu(false); closeCtx();
+  renderLabelSettings();
+  $('#settings').hidden = false;
+  setTimeout(() => (focus || $('#back')).focus());
+}
+function closeSettings() { $('#settings').hidden = true; $('#gear').focus(); }
+function openLabelSettings() { openSettings($('#lblNew')); }
+$('#openSettings').onclick = () => openSettings();
+$('#back').onclick = closeSettings;
+$('#settings').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettings(); });
 $('#lblNew').onkeydown = (e) => {
   if (e.key === 'Enter' && cleanLabel(e.target.value)) {
     const v = e.target.value; e.target.value = '';
@@ -802,7 +837,7 @@ applyTheme(pref('theme', 'system'));
 
 // ---------- Versão, atalho e atualização ----------
 if (T) {
-  T.app.getVersion().then((v) => ($('#ver').textContent = 'v' + v));
+  T.app.getVersion().then((v) => ($('#ver').textContent = 'Tarefas v' + v));
   invoke('shortcut_label').then((s) => s && ($('#sc').textContent = s));
 }
 async function checkUpdate(manual) {
@@ -813,9 +848,11 @@ async function checkUpdate(manual) {
     else if (manual) toast('Você já está na versão mais nova.', 'OK', hideToast);
   } catch (e) { if (manual) toast('Não consegui verificar: ' + e, 'OK', hideToast, true); }
 }
-$('#update').onclick = () => { toggleMenu(false); checkUpdate(true); };
+$('#update').onclick = () => checkUpdate(true);
 if (T) T.event.listen('check-update', () => checkUpdate(true));
 setTimeout(() => checkUpdate(false), 4000);
+// Fica dias aberto na bandeja: procura de novo a cada 6 h.
+setInterval(() => checkUpdate(false), 6 * 60 * 60 * 1000);
 
 // ---------- Item 19: lembretes ----------
 function checkReminders() {
