@@ -73,6 +73,26 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
 .foot{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 2px;font-size:10.5px;color:var(--mut)}
 .foot a{color:var(--mut);text-decoration:none}
 .foot a:hover{color:var(--fg);text-decoration:underline}
+.ghead{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;padding:4px 6px;border:0;background:none;color:var(--mut);cursor:pointer;border-radius:8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:start}
+.ghead:first-child{margin-top:0}
+.ghead:hover{background:var(--hov)}
+.ghead:focus-visible{outline:2px solid var(--mut);outline-offset:-2px}
+.ghead svg{width:12px;height:12px;flex:none;transition:transform .12s}
+.ghead.closed svg{transform:rotate(-90deg)}
+.gname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcount{font-weight:400;letter-spacing:0}
+.meta{margin-left:auto}
+.msec{padding:4px 8px 2px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.lbls{display:flex;flex-wrap:wrap;gap:4px;padding:2px 8px}
+.lbls:empty::before{content:"Nenhuma ainda.";font-size:11px;color:var(--mut)}
+.lchip{display:inline-flex;align-items:center;gap:2px;padding:0 2px 0 8px;border:1px solid currentColor;border-radius:999px;font-size:11px}
+.lchip button{border:0;background:none;color:inherit;cursor:pointer;width:18px;height:18px;border-radius:999px;display:grid;place-items:center;padding:0}
+.lchip button:hover{background:var(--hov)}
+.lchip svg{width:10px;height:10px}
+.lblnew{padding:2px 8px 4px}
+.lblnew input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);padding:4px 0;outline:none;font-size:12px}
+.lblnew input:focus{border-color:var(--mut)}
+.lblnew input::placeholder{color:var(--mut)}
 .ctx{position:fixed;top:0;right:auto;width:200px;z-index:20}
 .toast{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast[hidden]{display:none}
@@ -102,9 +122,18 @@ main{flex:1;overflow:auto;padding:0 6px 8px}
     <label><input type="checkbox" class="ck" id="xquit"> O X fecha o app</label>
     <label><input type="checkbox" class="ck" id="hidedone"> Esconder concluídas</label>
     <label><input type="checkbox" class="ck" id="sortprio"> Ordenar por prioridade</label>
-    <div class="seg" role="group" aria-label="Tema">
+    <div class="msec">Agrupar por</div>
+    <div class="seg" id="groupSeg" role="group" aria-label="Agrupar por">
+      <button data-group="none">Nada</button><button data-group="label">Label</button><button data-group="prio">Prioridade</button>
+    </div>
+    <div class="msec">Tema</div>
+    <div class="seg" id="themeSeg" role="group" aria-label="Tema">
       <button data-theme="system">Sistema</button><button data-theme="light">Claro</button><button data-theme="dark">Escuro</button>
     </div>
+    <hr>
+    <div class="msec">Labels</div>
+    <div class="lbls" id="lblBox"></div>
+    <div class="lblnew"><input id="lblNew" placeholder="Nova label e Enter" aria-label="Nova label" maxlength="24"></div>
     <hr>
     <button class="mi" id="clear">Limpar concluídas</button>
     <button class="mi" id="folder">Abrir pasta das tarefas</button>
@@ -137,14 +166,21 @@ const ICON = {
 };
 
 // ---------- Estado e gravação ----------
-let tasks = [];
-try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+let tasks = [], labels = [];
+// Arquivo: { tasks, labels }. Versões antigas gravavam só o array de tarefas.
+function applyData(data) {
+  if (Array.isArray(data)) { tasks = data; labels = []; }
+  else { tasks = data?.tasks || []; labels = data?.labels || []; }
+  for (const t of tasks) if (t.label && !labels.includes(t.label)) labels.push(t.label);
+}
+const serialize = (pretty) => JSON.stringify({ tasks, labels }, null, pretty ? 2 : 0);
+try { applyData(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
 let ui = { openSub: null, prompt: null, q: '', label: null, focusId: null };
 let saveTimer, lastMtime = 0, saveFailed = false;
 
 function flush() {
-  if (!T) { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch {} return Promise.resolve(); }
-  return invoke('save_tasks', { data: JSON.stringify(tasks, null, 2) })
+  if (!T) { try { localStorage.setItem(KEY, serialize()); } catch {} return Promise.resolve(); }
+  return invoke('save_tasks', { data: serialize(true) })
     .then((m) => { lastMtime = m; if (saveFailed) { saveFailed = false; hideToast(); } })
     .catch((e) => { saveFailed = true; toast('Não consegui salvar: ' + e, 'Tentar de novo', flush, true); });
 }
@@ -155,7 +191,7 @@ async function loadFromFile() {
   const raw = await invoke('load_tasks').catch((e) => { toast('Não consegui ler as tarefas: ' + e, 'OK', hideToast, true); return undefined; });
   if (raw === undefined) return;
   if (raw == null) { await flush(); return; }
-  try { tasks = JSON.parse(raw) || []; } catch { toast('tarefas.json está inválido. Use Restaurar backup.', 'OK', hideToast, true); }
+  try { applyData(JSON.parse(raw)); } catch { toast('tarefas.json está inválido. Use Restaurar backup.', 'OK', hideToast, true); }
   lastMtime = await invoke('data_mtime');
   render();
 }
@@ -163,13 +199,13 @@ async function loadFromFile() {
 setInterval(async () => {
   if (!T || document.activeElement?.matches('.tx,.inline input')) return;
   const m = await invoke('data_mtime').catch(() => 0);
-  if (m && lastMtime && m !== lastMtime) { lastMtime = m; const raw = await invoke('load_tasks'); try { tasks = JSON.parse(raw) || []; render(); } catch {} }
+  if (m && lastMtime && m !== lastMtime) { lastMtime = m; const raw = await invoke('load_tasks'); try { applyData(JSON.parse(raw)); render(); } catch {} }
 }, 3000);
 
 // ---------- Desfazer ----------
 const history = [];
 function mutate(fn, msg) {
-  history.push(JSON.stringify(tasks));
+  history.push(serialize());
   if (history.length > 50) history.shift();
   fn(); save(); render();
   if (msg) toast(msg, 'Desfazer', undo);
@@ -177,7 +213,7 @@ function mutate(fn, msg) {
 function undo() {
   const prev = history.pop();
   if (!prev) return;
-  tasks = JSON.parse(prev); save(); render(); hideToast();
+  applyData(JSON.parse(prev)); save(); render(); renderLabelSettings(); hideToast();
 }
 
 // ---------- Toast ----------
@@ -227,7 +263,13 @@ function parseNew(text) {
   });
   return { text: text.replace(/\s+/g, ' ').trim(), label, prio };
 }
-const allLabels = () => [...new Set(tasks.map((t) => t.label).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const allLabels = () => [...labels].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+const cleanLabel = (v) => v.trim().replace(/^#+/, '').replace(/\s+/g, '-').slice(0, 24);
+function addLabel(name) {
+  const l = cleanLabel(name);
+  if (l && !labels.some((x) => x.toLowerCase() === l.toLowerCase())) labels.push(l);
+  return labels.find((x) => x.toLowerCase() === l.toLowerCase()) || null;
+}
 const matches = (s) => s.toLowerCase().includes(ui.q.toLowerCase());
 
 // ---------- Render ----------
@@ -248,7 +290,45 @@ function render() {
   if (!view.length) {
     list.innerHTML = `<div class="empty">${tasks.length ? 'Nada com esse filtro.' : 'Nada por aqui. Escreva acima.'}</div>`;
   }
-  for (const t of view) {
+  const group = pref('group', 'none');
+  if (group === 'none') { view.forEach((t) => renderTask(t, list, hide)); }
+  else {
+    const groups = group === 'label'
+      ? [...allLabels().map((l) => ({ key: l, name: '#' + l, color: labelColor(l), test: (t) => t.label === l })),
+         { key: '', name: 'Sem label', test: (t) => !t.label || !labels.includes(t.label) }]
+      : [...[1, 2, 3].map((p) => ({ key: 'p' + p, name: PRIO[p], dot: p, test: (t) => t.prio === p })),
+         { key: 'p0', name: 'Sem prioridade', test: (t) => !t.prio }];
+    const closed = JSON.parse(pref('closedGroups', '[]'));
+    for (const g of groups) {
+      const items = view.filter(g.test);
+      if (!items.length) continue;
+      const id = group + ':' + g.key;
+      const isClosed = closed.includes(id);
+      const h = document.createElement('button');
+      h.className = 'ghead' + (isClosed ? ' closed' : '');
+      h.setAttribute('aria-expanded', !isClosed);
+      h.innerHTML = ICON.chev + (g.dot ? `<span class="prio p${g.dot}"></span>` : '') + '<span class="gname"></span><span class="gcount"></span>';
+      h.querySelector('.gname').textContent = g.name;
+      if (g.color) h.querySelector('.gname').style.color = g.color;
+      h.querySelector('.gcount').textContent = items.filter((t) => !t.done).length + '/' + items.length;
+      h.onclick = () => {
+        const c = JSON.parse(pref('closedGroups', '[]'));
+        setPref('closedGroups', JSON.stringify(c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+        render();
+      };
+      list.append(h);
+      if (!isClosed) items.forEach((t) => renderTask(t, list, hide));
+    }
+  }
+  if (ui.focusId) {
+    const el = [...list.querySelectorAll('.tx')].find((x) => x._item.id === ui.focusId);
+    if (el && !list.querySelector('.inline input')) el.focus();
+    ui.focusId = null;
+  }
+}
+
+function renderTask(t, list, hide) {
+  {
     t.subs ||= [];
     list.append(row(t, null));
     if (ui.prompt?.id === t.id) list.append(promptRow(t));
@@ -261,11 +341,6 @@ function render() {
       }
     }
     if (ui.openSub === t.id) list.append(subInput(t));
-  }
-  if (ui.focusId) {
-    const el = [...list.querySelectorAll('.tx')].find((x) => x._item.id === ui.focusId);
-    if (el && !list.querySelector('.inline input')) el.focus();
-    ui.focusId = null;
   }
 }
 
@@ -323,14 +398,14 @@ function row(item, parent) {
   tx.oninput = () => { item.text = tx.value; save(); };
   tx.onblur = () => {
     if (!item.text.trim()) { item.text = before; mutate(() => removeItem(item, parent), 'Excluída'); }
-    else if (item.text !== before) { history.push(JSON.stringify(tasks).replace(JSON.stringify(item.text), JSON.stringify(before))); }
+    else if (item.text !== before) { history.push(serialize().replace(JSON.stringify(item.text), JSON.stringify(before))); }
   };
   tx.onkeydown = (e) => rowKeys(e, item, parent, tx);
   r.append(tx);
 
   const meta = document.createElement('span');
   meta.className = 'meta';
-  if (!parent && item.label) {
+  if (!parent && item.label && pref('group', 'none') !== 'label') {
     const l = document.createElement('span');
     l.className = 'lbl'; l.textContent = item.label; l.style.color = labelColor(item.label);
     meta.append(l);
@@ -397,7 +472,7 @@ function promptRow(item) {
     allLabels().forEach((l) => { const o = document.createElement('option'); o.value = l; dl.append(o); });
     r.append(dl);
     inp.onkeydown = (e) => {
-      if (e.key === 'Enter') { const v = inp.value.trim().replace(/^#/, ''); mutate(() => { item.label = v || undefined; }); ui.prompt = null; render(); }
+      if (e.key === 'Enter') { const v = inp.value; ui.prompt = null; mutate(() => { item.label = addLabel(v) || undefined; }); renderLabelSettings(); }
       if (e.key === 'Escape') close();
     };
   } else {
@@ -469,7 +544,7 @@ function rowKeys(e, item, parent, tx) {
 // ---------- Item 5: arrastar ----------
 let drag = null;
 function setupDrag(r, item, parent) {
-  const sorted = pref('sortprio', '0') === '1' || ui.q || ui.label;
+  const sorted = pref('sortprio', '0') === '1' || pref('group', 'none') !== 'none' || ui.q || ui.label;
   if (sorted) return;
   r.draggable = true;
   r.addEventListener('dragstart', (e) => {
@@ -515,7 +590,7 @@ function showCtx(e, items, pos) {
     b.innerHTML = `<span></span>${it.key ? `<kbd>${it.key}</kbd>` : ''}`;
     b.firstChild.textContent = it.label;
     b.onmousedown = (ev) => ev.preventDefault();
-    b.onclick = () => { if (it.sub) showCtx(e, it.sub, pos); else { closeCtx(); it.run(); } };
+    b.onclick = (ev) => { ev.stopPropagation(); if (it.sub) showCtx(e, it.sub, pos); else { closeCtx(); it.run(); } };
     ctx.append(b);
   }
   ctx.hidden = false;
@@ -548,7 +623,12 @@ function openCtx(e, item, parent) {
         ...[1, 2, 3].map((p) => ({ label: (item.prio === p ? '• ' : '') + PRIO[p], run: () => mutate(() => { item.prio = p; }) })),
         { label: 'Sem prioridade', run: () => mutate(() => { delete item.prio; }) }
       ] },
-      { label: item.label ? 'Label: ' + item.label : 'Label…', run: () => { ui.prompt = { id: item.id, kind: 'label' }; render(); } }
+      { label: item.label ? 'Label: ' + item.label + ' ›' : 'Label ›', sub: [
+        ...allLabels().map((l) => ({ label: (item.label === l ? '• ' : '') + '#' + l, run: () => mutate(() => { item.label = l; }) })),
+        ...(item.label ? [{ label: 'Sem label', run: () => mutate(() => { delete item.label; }) }] : []),
+        '-',
+        { label: 'Criar label…', run: () => { ui.prompt = { id: item.id, kind: 'label' }; render(); } }
+      ] }
     );
   }
   items.push({ label: item.due ? 'Prazo: ' + fmtDue(item.due) : 'Prazo e lembrete…', run: () => {
@@ -574,7 +654,17 @@ promptRow = function (t) {
 document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const el = e.target.closest('input:not([type=checkbox])');
-  if (!el) return closeCtx();
+  if (!el) {
+    if (e.target.closest('.row,.menu')) return closeCtx();
+    return showCtx(e, [
+      { label: 'Nova tarefa', key: 'Ctrl+N', run: () => $('#new').focus() },
+      { label: 'Criar label…', run: () => openLabelSettings() },
+      { label: 'Buscar', key: 'Ctrl+F', run: () => toggleSearch(true) },
+      '-',
+      { label: pinned ? 'Desafixar' : 'Fixar por cima', run: () => $('#pin').click() },
+      { label: 'Configurações', run: () => toggleMenu(true) }
+    ]);
+  }
   const sel = () => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
   const put = (t) => { el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input')); };
   const items = [];
@@ -601,10 +691,10 @@ $('#new').onkeydown = (e) => {
   const p = parseNew(e.target.value);
   if (!p.text) return;
   const t = { id: uid(), text: p.text, done: false, subs: [] };
-  if (p.label || ui.label) t.label = p.label || ui.label;
   if (p.prio) t.prio = p.prio;
   e.target.value = '';
-  mutate(() => tasks.unshift(t));
+  mutate(() => { const l = p.label ? addLabel(p.label) : ui.label; if (l) t.label = l; tasks.unshift(t); });
+  renderLabelSettings();
 };
 function toggleSearch(open) {
   $('#searchBar').hidden = !open;
@@ -629,6 +719,38 @@ $('#gear').onclick = (e) => { e.stopPropagation(); toggleMenu(menu.hidden); };
 document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== $('#gear')) toggleMenu(false); });
 menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { toggleMenu(false); $('#gear').focus(); } });
 
+// ---------- Labels nas configurações ----------
+function renderLabelSettings() {
+  const box = $('#lblBox');
+  box.innerHTML = '';
+  for (const l of allLabels()) {
+    const c = document.createElement('span');
+    c.className = 'lchip'; c.style.color = labelColor(l);
+    const n = tasks.filter((t) => t.label === l).length;
+    c.append('#' + l);
+    const x = document.createElement('button');
+    x.innerHTML = ICON.x;
+    x.setAttribute('aria-label', 'Excluir label ' + l);
+    x.title = n ? `Excluir (sai de ${n} tarefa${n > 1 ? 's' : ''})` : 'Excluir';
+    x.onclick = (e) => {
+      e.stopPropagation();
+      mutate(() => { labels = labels.filter((y) => y !== l); tasks.forEach((t) => { if (t.label === l) delete t.label; }); }, 'Label excluída');
+      renderLabelSettings();
+    };
+    c.append(x);
+    box.append(c);
+  }
+}
+function openLabelSettings() { toggleMenu(true); setTimeout(() => $('#lblNew').focus()); }
+$('#lblNew').onkeydown = (e) => {
+  if (e.key === 'Enter' && cleanLabel(e.target.value)) {
+    const v = e.target.value; e.target.value = '';
+    mutate(() => addLabel(v));
+    renderLabelSettings();
+  }
+};
+renderLabelSettings();
+
 $('#clear').onclick = () => mutate(() => {
   tasks = tasks.filter((t) => !t.done);
   tasks.forEach((t) => (t.subs = t.subs.filter((s) => !s.done)));
@@ -638,7 +760,7 @@ $('#restore').onclick = async () => {
   toggleMenu(false);
   const raw = await invoke('load_backup');
   if (!raw) return toast('Ainda não há backup.', 'OK', hideToast);
-  try { const data = JSON.parse(raw); mutate(() => { tasks = data; }, 'Backup restaurado'); }
+  try { const data = JSON.parse(raw); mutate(() => applyData(data), 'Backup restaurado'); renderLabelSettings(); }
   catch { toast('O backup está inválido.', 'OK', hideToast, true); }
 };
 $('#quit').onclick = () => invoke('quit');
@@ -670,9 +792,12 @@ $('#auto').onchange = (e) => invoke('set_autostart', { enabled: e.target.checked
 
 const applyTheme = (t) => {
   if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.theme === t));
+  document.querySelectorAll('#themeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.theme === t));
 };
-document.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => { setPref('theme', b.dataset.theme); applyTheme(b.dataset.theme); }));
+document.querySelectorAll('#themeSeg button').forEach((b) => (b.onclick = () => { setPref('theme', b.dataset.theme); applyTheme(b.dataset.theme); }));
+const applyGroup = (g) => document.querySelectorAll('#groupSeg button').forEach((b) => b.classList.toggle('on', b.dataset.group === g));
+document.querySelectorAll('#groupSeg button').forEach((b) => (b.onclick = () => { setPref('group', b.dataset.group); applyGroup(b.dataset.group); render(); }));
+applyGroup(pref('group', 'none'));
 applyTheme(pref('theme', 'system'));
 
 // ---------- Versão, atalho e atualização ----------
