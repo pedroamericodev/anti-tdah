@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Notas</title>
+<title>Tarefas</title>
 <link rel="icon" href="favicon.png">
 <style>
 :root{--bg:#fbfbfa;--fg:#1c1c1a;--mut:#6b6b66;--line:#e7e6e2;--hov:#f1f0ec;--acc:#1c1c1a}
@@ -21,6 +21,8 @@ header{position:relative;display:flex;align-items:center;gap:2px;padding:8px 8px
 .seg button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:4px;border-radius:6px;cursor:pointer}
 .seg button.on{background:var(--bg);color:var(--fg)}
 #quit,.mi.danger{color:#c2410c}
+.credit{padding:6px 8px 4px;font-size:11px;color:var(--mut);text-decoration:none;border-radius:8px}
+.credit:hover{color:var(--fg);text-decoration:underline}
 .ctx{position:fixed;top:0;right:auto;width:200px;z-index:20}
 .mi{justify-content:space-between;outline:none}
 .mi:focus-visible{background:var(--hov)}
@@ -57,7 +59,7 @@ footer label{display:flex;align-items:center;gap:6px;cursor:pointer}
 </head>
 <body>
 <header data-tauri-drag-region>
-  <h1 data-tauri-drag-region>Notas</h1>
+  <h1 data-tauri-drag-region>Tarefas</h1>
   <button class="ic" id="pin" aria-label="Fixar por cima das janelas" title="Fixar por cima">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8V5h6v5.8l3 3.2v2H6v-2z"/><path d="M8 3h8"/></svg>
   </button>
@@ -76,7 +78,10 @@ footer label{display:flex;align-items:center;gap:6px;cursor:pointer}
     </div>
     <hr>
     <button class="mi" id="clear">Limpar concluídas</button>
-    <button class="mi" id="quit">Sair do Notas</button>
+    <button class="mi" id="folder">Abrir pasta das tarefas</button>
+    <button class="mi" id="quit">Sair do Tarefas</button>
+    <hr>
+    <a class="credit" id="credit" href="https://github.com/pedroamericodev" target="_blank" rel="noopener">Desenvolvido por Pedro Américo</a>
   </div>
 </header>
 <input class="new" id="new" placeholder="Nova tarefa e Enter" autofocus>
@@ -89,7 +94,19 @@ const KEY = 'notas.v1';
 let tasks = [];
 try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
 let openSub = null;
-const save = () => localStorage.setItem(KEY, JSON.stringify(tasks));
+// No app: tarefas.json em %APPDATA%\com.pedro.notas. No navegador: localStorage.
+let saveTimer;
+const save = () => {
+  if (!T) return localStorage.setItem(KEY, JSON.stringify(tasks));
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => invoke('save_tasks', { data: JSON.stringify(tasks, null, 2) }), 250);
+};
+async function loadFromFile() {
+  if (!T) return;
+  const raw = await invoke('load_tasks');
+  if (raw == null) { save(); return; } // primeira abertura: leva o que estava no WebView para o arquivo
+  try { tasks = JSON.parse(raw) || []; render(); } catch {}
+}
 const uid = () => Math.random().toString(36).slice(2, 10);
 const $ = (s) => document.querySelector(s);
 const ICON = {
@@ -201,6 +218,8 @@ $('#close').onclick = () => {
   if (pref('xquit', '0') === '1') invoke('quit'); else win()?.minimize();
 };
 $('#quit').onclick = () => invoke('quit');
+$('#folder').onclick = () => { toggleMenu(false); invoke('open_data_dir'); };
+$('#credit').onclick = (e) => { if (T) { e.preventDefault(); invoke('open_github'); } };
 
 $('#xquit').checked = pref('xquit', '0') === '1';
 $('#xquit').onchange = (e) => {
@@ -307,6 +326,8 @@ ctx.addEventListener('keydown', (e) => {
 });
 
 render();
+loadFromFile();
+addEventListener('beforeunload', () => { if (T) { clearTimeout(saveTimer); invoke('save_tasks', { data: JSON.stringify(tasks, null, 2) }); } });
 </script>
 </body>
 </html>
